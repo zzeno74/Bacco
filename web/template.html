@@ -11,20 +11,11 @@
 <style>
 /* Proposta A, "Enoteca": elenco a righe come uno scaffale; ogni prezzo è un cartellino appeso. Filtri in colonna fissa a sinistra. */
 :root{
-  --paper:#F1F0EE; --card:#FFFFFF; --ink:#24161D; --muted:#76666D; --line:#E1DADC;
-  --accent:#8A1538; --accent-soft:#F3E3E8; --tag:#F5E6A3; --tag-ink:#4B3B00; --ok:#2E6B48; --ok-soft:#E3F0E8; --warn:#8A5A00;
+  --paper:#ECEAE3; --card:#FBFAF7; --ink:#22251A; --muted:#6B6C5C; --line:#DCD9CD; --accent:#3E5A27; --accent-soft:#E5ECDC; --tag:#F0D27C; --tag-ink:#4A3800; --ok:#3E5A27; --ok-soft:#E5ECDC; --warn:#8A5A00;
   --t-rosso:#7E1530; --t-bianco:#D6BF72; --t-rosato:#E79DA6; --t-bollicine:#CDBB7E; --t-dolce:#C88A2D; --t-fortificato:#6B3420; --t-altro:#9A8C92;
   --display:"Fraunces",Georgia,"Times New Roman",serif; --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#141012; --card:#1E181B; --ink:#F1E8EB; --muted:#A5959C; --line:#352A2F;
-  --accent:#E3839E; --accent-soft:#3A1E28; --tag:#4B4015; --tag-ink:#F4E294; --ok:#8FD1A6; --ok-soft:#1D3326; --warn:#E3B65C;
-  --t-rosso:#B8325A; --t-bianco:#E2CD86; --t-altro:#6E6267; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --paper:#141012; --card:#1E181B; --ink:#F1E8EB; --muted:#A5959C; --line:#352A2F;
-  --accent:#E3839E; --accent-soft:#3A1E28; --tag:#4B4015; --tag-ink:#F4E294; --ok:#8FD1A6; --ok-soft:#1D3326; --warn:#E3B65C;
-  --t-rosso:#B8325A; --t-bianco:#E2CD86; --t-altro:#6E6267; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
@@ -39,7 +30,7 @@ header .wrap{display:flex;align-items:center;gap:28px;padding-block:14px;flex-wr
 nav{display:flex;gap:4px}
 nav button{font:500 14px var(--body);color:var(--muted);background:none;border:0;padding:8px 12px;cursor:pointer;border-radius:999px}
 nav button.on{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--line)}
-nav button b{font:600 11px var(--mono);color:#fff;background:var(--accent);border-radius:999px;padding:1px 6px;margin-left:4px}
+nav button b{font:600 11px var(--mono);color:var(--paper);background:var(--accent);border-radius:999px;padding:1px 6px;margin-left:4px}
 .meta{margin-left:auto;font:12px var(--mono);color:var(--muted)}
 
 .sample{font-size:12px;color:var(--muted);padding-block:10px 0}
@@ -166,7 +157,7 @@ tr.na td{opacity:.55}
 #login p{color:var(--muted);margin:0 0 18px}
 #login input[type=password]{width:100%;font:15px var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
 #login .check{justify-content:center;margin:12px 0 4px;font-size:13px;color:var(--muted)}
-#login button{width:100%;font:600 15px var(--body);color:#fff;background:var(--accent);border:0;border-radius:8px;padding:11px;cursor:pointer;margin-top:8px}
+#login button{width:100%;font:600 15px var(--body);color:var(--paper);background:var(--accent);border:0;border-radius:8px;padding:11px;cursor:pointer;margin-top:8px}
 #err{color:var(--accent);font-size:13px;min-height:20px}
 .status-ok{color:var(--ok)}
 </style>
