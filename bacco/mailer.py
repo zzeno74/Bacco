@@ -23,7 +23,9 @@ def render(new_offers: list[dict], site_url: str | None, bottles: int) -> tuple[
         rows.append(
             f"<tr><td style='padding:8px;border-bottom:1px solid #eee'><b>{html.escape(w['name'])}</b><br>"
             f"<span style='color:#777;font-size:13px'>★ {w['rating']:.1f} · {html.escape(w.get('type') or '')} · "
-            f"{html.escape(w.get('region') or w.get('country') or '')} · {html.escape(w['format'])}</span></td>"
+            f"{html.escape(w.get('region') or w.get('country') or '')} · {html.escape(w['format'])}"
+            + "".join(f" · {html.escape(k)} {html.escape(str(v))}" for k, v in (w.get("critics") or {}).items())
+            + "</span></td>"
             f"<td style='padding:8px;border-bottom:1px solid #eee'>{html.escape(s['store_name'])}<br>"
             f"<span style='color:#2f6b3f;font-size:13px'>{html.escape(s['offer'])}</span></td>"
             f"<td style='padding:8px;border-bottom:1px solid #eee;text-align:right'><b>{_eur(s['price'])}</b>"

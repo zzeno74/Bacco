@@ -70,3 +70,12 @@ def test_vivino_search_markup():
     <div class='average__stars'><div class='text-micro'>1.234 valutazioni</div></div></div>"""
     r = _parse_search(html)
     assert r[0]["rating"] == 4.4 and r[0]["count"] == 1234 and r[0]["url"].endswith("/w/123")
+
+
+def test_critics():
+    from bacco.normalize import detect_critics
+    assert detect_critics("Wine Spectator 94/100 · JS: 95 · Tre Bicchieri") == {"Wine Spectator": 94, "James Suckling": 95, "Gambero Rosso": "3/3"}
+    assert detect_critics("ws 94 we 90 WS 1990") == {}
+    sp = {"title": "Sassicaia 2020", "handle": "s", "vendor": "Tenuta San Guido", "product_type": "Vino rosso",
+          "tags": ["WS 97", "Toscana"], "variants": [{"price": "300"}], "images": []}
+    assert from_shopify(sp, "s", "https://s").critics == {"Wine Spectator": 97}

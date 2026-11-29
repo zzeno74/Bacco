@@ -131,6 +131,7 @@ function card(w, highlight){
   return `<article class="wine">
     ${w.image?`<img loading="lazy" src="${esc(w.image)}" alt="">`:'<div></div>'}
     <div><h3>${esc(w.name)}</h3><div class="tags">${tags}</div>
+      ${Object.keys(w.critics||{}).length?`<div class="tags">${Object.entries(w.critics).map(([k,v])=>`<b>${esc(k)}</b> ${esc(v)}`).join(" · ")}</div>`:''}
       <div class="price">${off?`<span class="badge">${esc(off.offer)}</span>`:''}<b>${eur(show.price)}</b>${show.list_price?`<s>${eur(show.list_price)}</s>`:''} su ${esc(show.store_name)}
       · con spedizione ${eur(show.order.per_bottle)}/bt per ${show.order.bottles} bt
       ${w.sellers.length>1?` · <b>${w.sellers.length} negozi</b>, il più conveniente è ${esc(best.store_name)}`:''}</div></div>

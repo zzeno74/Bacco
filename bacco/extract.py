@@ -11,7 +11,7 @@ import re
 from bs4 import BeautifulSoup
 
 from .models import Product
-from .normalize import enrich
+from .normalize import detect_critics, enrich
 
 
 def parse_price(v) -> float | None:
@@ -149,4 +149,11 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
 
     p = Product(store=store, url=url, name=name.strip(), price=price, list_price=list_price,
                 available=available, producer=brand, image=image, gtin=str(gtin) if gtin else None)
-    return enrich(p, " | ".join(extra))
+    p = enrich(p, " | ".join(extra))
+    # riquadri premi/punteggi della pagina (solo quelli, per non prendere i voti di altri vini consigliati)
+    award_txt = " | ".join(el.get_text(" ", strip=True)[:300] for el in soup.select(
+        "[class*='award'], [class*='Award'], [class*='premi'], [class*='critic'], [class*='score'], "
+        "[class*='punteggi'], [class*='riconosciment'], [class*='rating']")[:30])
+    for k, v in detect_critics(award_txt).items():
+        p.critics.setdefault(k, v)
+    return p
