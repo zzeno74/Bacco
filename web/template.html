@@ -118,7 +118,7 @@ function sellerRows(w){
   return w.sellers.map((s,i) => `<tr class="${i===0?'best':''}">
     <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.store_name)}</a>${s.available?'':' <span class="est">non disponibile</span>'}${s.offer?`<br><span class="badge">${esc(s.offer)}</span>`:''}</td>
     <td class="n">${eur(s.price)}${s.list_price?`<br><s>${eur(s.list_price)}</s>`:''}</td>
-    <td class="n">${eur(s.order.shipping)}${s.order.shipping_verified?'':' <span class="est" title="${esc(s.shipping_note||'stima')}">stima</span>'}</td>
+    <td class="n">${eur(s.order.shipping)}${s.order.shipping_verified?'':` <span class="est" title="${esc(s.shipping_note||'stima')}">stima</span>`}</td>
     <td class="n"><b>${eur(s.order.total)}</b><br>${eur(s.order.per_bottle)}/bt</td>
     <td class="n">${eur(s.single.total)}</td>
     <td class="n">${s.order.bottles_for_free_shipping ?? '–'}</td></tr>`).join("");
