@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ITERATIONS = 310_000
 TEMPLATE = Path(__file__).resolve().parent.parent / "web" / "template.html"
+ICONS = TEMPLATE.parent / "icons"  # favicon, icona per Dock/Home e manifest, copiati accanto alla pagina
 
 
 def _key(password: str, salt: bytes) -> bytes:
@@ -43,6 +44,8 @@ def build_site(payload: dict, password: str, out_dir: str | Path) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(html, encoding="utf-8")
+    for f in ICONS.glob("*"):
+        (out / f.name).write_bytes(f.read_bytes())
     (out / ".nojekyll").write_text("")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     return out / "index.html"
