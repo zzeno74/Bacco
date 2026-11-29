@@ -47,6 +47,9 @@ def from_shopify(sp: dict, store: str, base: str) -> Product | None:
     variants = sp.get("variants") or []
     if not variants:
         return None
+    # Xtrawine marca così i prodotti non vendibili in Europa (archivio, prezzi senza IVA)
+    if any(str(t).strip().lower() == "available_eu:boolean:false" for t in tags):
+        return None
     # i prodotti non più in vendita restano nel feed ma la pagina rimanda alla home: li saltiamo
     variants = [x for x in variants if x.get("available", True)]
     if not variants:

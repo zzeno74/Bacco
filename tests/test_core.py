@@ -94,3 +94,9 @@ def test_shopify_skips_unavailable():
     sp = {"title": "Vino rosso X", "handle": "x", "product_type": "Vino", "tags": [],
           "variants": [{"price": "10", "available": False}], "images": []}
     assert from_shopify(sp, "s", "https://s") is None
+
+
+def test_shopify_skips_not_available_eu():
+    sp = {"title": "Ca' del Bosco Maurizio Zanella 1998", "handle": "z", "product_type": "Vino rosso",
+          "tags": ["available_eu:boolean:false"], "variants": [{"price": "38.52", "available": True}], "images": []}
+    assert from_shopify(sp, "s", "https://s") is None

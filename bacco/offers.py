@@ -30,7 +30,9 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
     min_rating = settings.get("min_rating", 4.3)
     min_discount = settings.get("min_discount", 15)
 
-    groups = group_products([p for p in products if p.price])
+    # solo bottiglie acquistabili: i prodotti non disponibili (es. annate in archivio) hanno spesso
+    # prezzi vecchi o senza IVA e la loro pagina non si apre
+    groups = group_products([p for p in products if p.price and p.available])
     wines, offers = [], []
     for g in groups:
         rated = [p for p in g if p.vivino_rating]
