@@ -107,3 +107,8 @@ def test_is_wine():
     ok = lambda n: is_wine(Product(store="s", url="u", name=n))  # noqa: E731
     assert ok("Barolo 2019") and ok("Porto Tawny 10 anni") and ok("Sherry Fino")
     assert not ok("Grappa Stravecchia - San Leonardo") and not ok("Tonic Water Indian - Fever-Tree") and not ok("Tequila Añejo")
+
+
+def test_sitemap_cdata():
+    from bacco.adapters.sitemap import LOC
+    assert LOC.findall("<loc><![CDATA[https://a.it/12-x.html]]></loc><loc> https://b.it/y </loc>") == ["https://a.it/12-x.html", "https://b.it/y"]

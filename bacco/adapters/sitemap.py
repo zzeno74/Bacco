@@ -11,7 +11,7 @@ from ..models import Product
 
 log = logging.getLogger(__name__)
 
-LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
+LOC = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)\s*(?:\]\]>)?\s*</loc>")
 SKIP = re.compile(r"(?i)/(blog|news|magazine|pages?|cms|content|account|cart|checkout|search|brand|marchi|cantine|produttori|regioni|categoria|category|collections)(/|$)|\.(jpg|png|webp|pdf)$")
 
 
