@@ -64,11 +64,10 @@ stores:
 
   quadrifoglio:
     name: Quadrifoglio Wine
-    base: https://www.quadrifogliowine.com
-    alt_bases: [https://www.quadrifogliowine.it, https://quadrifogliowine.com]
+    base: https://wine.il-quadrifogliostore.it
     adapter: shopify
     fallback_adapter: sitemap
-    shipping: {fee: 8.90, free_from: 99.00, verified: false, note: "dominio e spedizioni da verificare"}
+    shipping: {fee: 8.90, free_from: 99.00, verified: false, note: "spedizioni da verificare"}
 
   vivino:
     name: Vivino
