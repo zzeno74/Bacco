@@ -1,0 +1,107 @@
+# Configurazione dei negozi.
+#
+# adapter:
+#   shopify   -> legge /products.json (catalogo completo, veloce)
+#   sitemap   -> scopre le pagine prodotto dalla sitemap e legge i dati strutturati (JSON-LD)
+#   vivino    -> marketplace Vivino tramite l'API "explore" non ufficiale
+#
+# shipping: regole per l'Italia. "verified" indica se il dato è stato controllato
+# sul sito ufficiale (data in "checked"). I valori non verificati sono stime e il
+# portale li segnala come tali. Correggili qui quando cambiano.
+
+defaults:
+  delay: 1.5              # secondi tra due richieste allo stesso sito
+  max_products_weekly: 6000
+  shipping:
+    fee: 6.90
+    free_from: 69.00
+    verified: false
+
+stores:
+  tannico:
+    name: Tannico
+    base: https://www.tannico.it
+    adapter: sitemap
+    url_must_contain: ["/products/", ".html"]
+    shipping: {fee: 7.90, free_from: 69.00, verified: false, note: "stima, da verificare"}
+
+  vinocom:
+    name: Vino.com
+    base: https://www.vino.com
+    adapter: sitemap
+    sitemaps: [https://www.vino.com/sitemap.xml]
+    shipping: {fee: 6.90, free_from: 69.90, verified: true, checked: 2026-11-29,
+               note: "soglia 69,90 € dalla pagina spedizioni; costo 6,90 € dalle FAQ"}
+
+  bernabei:
+    name: Bernabei
+    base: https://www.bernabei.it
+    adapter: sitemap
+    sitemaps: [https://www.bernabei.it/sitemaps/sitemap_b2c_it_it.xml]
+    delay: 10              # robots.txt chiede Crawl-delay: 10
+    max_products_weekly: 1000
+    shipping: {fee: 6.90, free_from: 49.00, verified: false,
+               note: "soglia 49 € da un articolo del 2025, costo stimato"}
+
+  callmewine:
+    name: Callmewine
+    base: https://www.callmewine.com
+    adapter: shopify
+    fallback_adapter: sitemap
+    shipping:
+      verified: true
+      checked: 2026-11-29
+      free_from: 69.00
+      tiers: [{max_bottles: 6, fee: 6.80}, {max_bottles: 12, fee: 8.90}, {max_bottles: 999, fee: 12.90}]
+      note: "il sito riporta soglie diverse (49,90 / 59,90 / 69 €): usata la più alta per prudenza"
+
+  xtrawine:
+    name: Xtrawine
+    base: https://www.xtrawine.com
+    adapter: shopify
+    fallback_adapter: sitemap
+    shipping: {fee: 9.90, free_from: 99.00, verified: false, note: "stima, da verificare"}
+
+  quadrifoglio:
+    name: Quadrifoglio Wine
+    base: https://www.quadrifogliowine.com
+    alt_bases: [https://www.quadrifogliowine.it, https://quadrifogliowine.com]
+    adapter: shopify
+    fallback_adapter: sitemap
+    shipping: {fee: 8.90, free_from: 99.00, verified: false, note: "dominio e spedizioni da verificare"}
+
+  vivino:
+    name: Vivino
+    base: https://www.vivino.com
+    adapter: vivino
+    min_rating: 4.3
+    max_pages: 40
+    shipping: {fee: 9.90, free_from: 150.00, verified: false,
+               note: "Vivino vende tramite enoteche partner: le spese variano per venditore"}
+
+  carrefour:
+    name: Carrefour
+    base: https://www.carrefour.it
+    adapter: sitemap
+    url_must_contain: ["/vino", "/vini", "/spumant", "/champagne", "/prosecco"]
+    best_effort: true
+    shipping: {fee: 7.90, free_from: 99.00, verified: false,
+               note: "spesa online: prezzi e consegna dipendono dal CAP; stima"}
+
+  esselunga:
+    name: Esselunga
+    base: https://www.esselunga.it
+    adapter: sitemap
+    best_effort: true
+    enabled: false   # il catalogo della spesa online richiede login/CAP via app: da valutare
+    shipping: {fee: 6.90, free_from: null, verified: false, note: "consegna a fascia oraria, stima"}
+
+  amazon:
+    name: Amazon
+    enabled: false   # serve un account Amazon Associates (Creators API); Prime non basta
+    adapter: none
+
+  winesearcher:
+    name: Wine-Searcher
+    enabled: false   # blocca i programmi automatici; API ufficiale a pagamento
+    adapter: none

@@ -1,0 +1,72 @@
+import json
+
+from bacco.adapters.shopify import from_shopify
+from bacco.extract import extract_product, parse_price
+from bacco.matching import group_products
+from bacco.models import Product
+from bacco.normalize import enrich
+from bacco.shipping import order_total
+from bacco.site import decrypt_bytes, encrypt_bytes
+from bacco.vivino import _from_match, _parse_search
+
+
+def test_parse_price():
+    assert parse_price("1.234,50 €") == 1234.5
+    assert parse_price("€ 19,90") == 19.9
+    assert parse_price("19.90") == 19.9
+
+
+def test_jsonld_product():
+    ld = {"@context": "https://schema.org", "@type": "Product", "name": "Brunello di Montalcino 2018 Biondi Santi 75 cl",
+          "brand": {"@type": "Brand", "name": "Biondi Santi"},
+          "offers": {"@type": "Offer", "price": "180.00", "priceCurrency": "EUR", "availability": "https://schema.org/InStock"}}
+    html = f"<html><head><script type='application/ld+json'>{json.dumps(ld)}</script></head><body><del>220,00 €</del></body></html>"
+    p = extract_product(html, "https://x/p", "test")
+    assert p.price == 180 and p.list_price == 220 and p.discount_pct == 18.2
+    assert p.wine_type == "rosso" and p.region == "Toscana" and p.grapes == ["Sangiovese"] and p.vintage == 2018
+
+
+def test_shopify():
+    sp = {"title": "Ferrari Perlé Trentodoc 2017 Magnum", "handle": "ferrari-perle", "vendor": "Ferrari", "product_type": "Spumante",
+          "tags": ["Trentino"], "variants": [{"price": "79.00", "compare_at_price": "99.00", "available": True}], "images": []}
+    p = from_shopify(sp, "s", "https://s")
+    assert p.discount_pct == 20.2 and p.format_ml == 1500 and p.wine_type == "bollicine"
+    assert from_shopify({**sp, "title": "Gift Card 50€", "product_type": "Gift card"}, "s", "https://s") is None
+
+
+def test_shipping_tiers_and_free():
+    rule = {"free_from": 69, "tiers": [{"max_bottles": 6, "fee": 6.8}, {"max_bottles": 12, "fee": 8.9}]}
+    assert order_total(rule, 10, 6)["shipping"] == 6.8
+    assert order_total(rule, 12, 6)["shipping"] == 0
+    assert order_total({"fee": 7.9, "free_from": 99}, 20, 1)["bottles_for_free_shipping"] == 5
+
+
+def test_matching():
+    a = enrich(Product(store="a", url="1", name="Barolo Bussia 2019 Prunotto 75cl", price=50))
+    b = enrich(Product(store="b", url="2", name="Prunotto Barolo Bussia 2019", price=52))
+    c = enrich(Product(store="b", url="3", name="Prunotto Barbaresco 2019", price=40))
+    d = enrich(Product(store="c", url="4", name="Prunotto Barolo Bussia 2018", price=48))
+    groups = sorted(len(g) for g in group_products([a, b, c, d]))
+    assert groups == [1, 1, 2]
+
+
+def test_crypto_roundtrip():
+    blob = encrypt_bytes(b"ciao", "pw")
+    assert decrypt_bytes(blob, "pw") == b"ciao"
+
+
+def test_vivino_match():
+    m = {"vintage": {"year": 2019, "statistics": {"ratings_average": 4.4, "ratings_count": 900},
+                     "wine": {"id": 1, "name": "Barolo Bussia", "type_id": 1, "winery": {"name": "Prunotto"},
+                              "region": {"name": "Barolo", "country": {"name": "Italia"}}}},
+         "price": {"amount": 55.0, "discounted_from": 69.0, "bottle_type": {"volume_ml": 750}}}
+    p = _from_match(m, 1)
+    assert p.vivino_rating == 4.4 and p.discount_pct == 20.3 and p.wine_type == "rosso"
+
+
+def test_vivino_search_markup():
+    html = """<div class='card card-lg'><div class='wine-card__winery'>Prunotto</div>
+    <a href='/w/123' class='wine-card__name'>Barolo Bussia</a><div class='average__number'>4,4</div>
+    <div class='average__stars'><div class='text-micro'>1.234 valutazioni</div></div></div>"""
+    r = _parse_search(html)
+    assert r[0]["rating"] == 4.4 and r[0]["count"] == 1234 and r[0]["url"].endswith("/w/123")

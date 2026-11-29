@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bacco</title>
+<style>
+:root{--bg:#faf7f5;--card:#fff;--ink:#231a1f;--muted:#76686f;--line:#e8dfe2;--wine:#7b1e3a;--wine-soft:#f5e6eb;--ok:#2f6b3f;--ok-soft:#e5f2e8;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#171214;--card:#221b1e;--ink:#f1e9ec;--muted:#a8999f;--line:#3a2f34;--wine:#e07a98;--wine-soft:#3b2029;--ok:#8fd19e;--ok-soft:#1e3324;--warn:#e0b45a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;color:var(--wine);letter-spacing:.5px}
+nav button{background:none;border:0;padding:6px 10px;font:inherit;color:var(--muted);cursor:pointer;border-radius:8px}
+nav button.on{background:var(--wine-soft);color:var(--wine);font-weight:600}
+.meta{margin-left:auto;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.filters input,.filters select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.filters .q{grid-column:1/-1}
+.count{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.wine{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:56px 1fr auto;gap:12px}
+.wine img{width:56px;height:80px;object-fit:contain}
+.wine h3{margin:0 0 2px;font-size:16px}
+.tags{color:var(--muted);font-size:13px}
+.rating{font-weight:700;color:var(--wine);white-space:nowrap;text-align:right}
+.rating small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.badge{display:inline-block;background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-right:6px}
+.price{font-size:15px;margin-top:6px}
+.price s{color:var(--muted);margin-left:6px}
+details{grid-column:1/-1}
+summary{cursor:pointer;color:var(--wine);font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.best td{background:var(--ok-soft)}
+a{color:var(--wine)}
+.est{color:var(--warn);font-size:11px}
+.empty{color:var(--muted);padding:30px;text-align:center}
+#login{max-width:340px;margin:18vh auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:center}
+#login input{width:100%;padding:10px;margin:12px 0;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
+#login button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--wine);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#err{color:#c0392b;font-size:13px;min-height:18px}
+.stores td{font-size:13px}
+@media (max-width:600px){.wine{grid-template-columns:44px 1fr}.wine img{width:44px;height:64px}.rating{grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>Bacco</h1>
+  <p class="tags">Inserisci la password per aprire il portale.</p>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+  <label class="tags"><input id="remember" type="checkbox" style="width:auto;margin:0 4px 0 0">Ricordami su questo dispositivo</label>
+  <div id="err"></div>
+  <button id="go">Apri</button>
+</div>
+<div id="app" hidden>
+<header>
+  <h1>Bacco</h1>
+  <nav><button data-tab="offers" class="on">Offerte</button><button data-tab="search">Cerca</button><button data-tab="stores">Negozi</button></nav>
+  <span class="meta" id="meta"></span>
+</header>
+<main>
+  <section id="tab-offers">
+    <p class="count">Bottiglie con punteggio Vivino di almeno <b id="minr"></b> in offerta oggi. Il costo per bottiglia include la spedizione per un ordine di <b class="nb"></b> bottiglie.</p>
+    <div id="offers"></div>
+  </section>
+  <section id="tab-search" hidden>
+    <div class="filters">
+      <input class="q" id="q" placeholder="Cerca per nome, produttore, denominazione…">
+      <select id="f-type"><option value="">Tutte le tipologie</option></select>
+      <select id="f-grape"><option value="">Tutti i vitigni</option></select>
+      <select id="f-region"><option value="">Tutte le regioni</option></select>
+      <select id="f-country"><option value="">Tutte le nazioni</option></select>
+      <select id="f-format"><option value="">Tutti i formati</option></select>
+      <select id="f-store"><option value="">Tutti i negozi</option></select>
+      <select id="f-rating"><option value="">Qualsiasi punteggio</option><option>4.5</option><option>4.3</option><option>4.0</option><option>3.8</option></select>
+      <select id="f-sort"><option value="rating">Ordina: punteggio</option><option value="price">Ordina: prezzo</option><option value="discount">Ordina: sconto</option><option value="multi">Ordina: più negozi</option></select>
+      <label class="tags" style="align-self:center"><input type="checkbox" id="f-offer"> solo offerte</label>
+      <label class="tags" style="align-self:center"><input type="checkbox" id="f-multi"> su più negozi</label>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="results"></div>
+  </section>
+  <section id="tab-stores" hidden>
+    <table class="stores"><thead><tr><th>Negozio</th><th class="n">Bottiglie lette</th><th class="n">Spedizione</th><th class="n">Gratis da</th><th>Note</th></tr></thead><tbody id="stores"></tbody></table>
+  </section>
+</main>
+</div>
+<script>
+const BLOB = /*__BLOB__*/null;
+const TYPES = {rosso:"Rosso",bianco:"Bianco",rosato:"Rosato",bollicine:"Bollicine",dolce:"Dolce",fortificato:"Fortificato"};
+const $ = s => document.querySelector(s);
+const eur = v => v == null ? "–" : v.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let DATA, offerIds;
+
+async function decrypt(pw){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(BLOB.salt),iterations:BLOB.iter,hash:"SHA-256"}, base, {name:"AES-GCM",length:256}, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(BLOB.iv)}, key, b64(BLOB.ct));
+  const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
+}
+async function unlock(pw, remember){
+  $("#err").textContent = "Apro…";
+  try { DATA = await decrypt(pw); } catch(e){ $("#err").textContent = "Password errata."; return; }
+  try { if (remember) localStorage.setItem("bacco_pw", pw); } catch(e){}
+  $("#login").hidden = true; $("#app").hidden = false; init();
+}
+$("#go").onclick = () => unlock($("#pw").value, $("#remember").checked);
+$("#pw").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+try { const s = localStorage.getItem("bacco_pw"); if (s) unlock(s, false); } catch(e){}
+
+function sellerRows(w){
+  return w.sellers.map((s,i) => `<tr class="${i===0?'best':''}">
+    <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.store_name)}</a>${s.available?'':' <span class="est">non disponibile</span>'}${s.offer?`<br><span class="badge">${esc(s.offer)}</span>`:''}</td>
+    <td class="n">${eur(s.price)}${s.list_price?`<br><s>${eur(s.list_price)}</s>`:''}</td>
+    <td class="n">${eur(s.order.shipping)}${s.order.shipping_verified?'':' <span class="est" title="${esc(s.shipping_note||'stima')}">stima</span>'}</td>
+    <td class="n"><b>${eur(s.order.total)}</b><br>${eur(s.order.per_bottle)}/bt</td>
+    <td class="n">${eur(s.single.total)}</td>
+    <td class="n">${s.order.bottles_for_free_shipping ?? '–'}</td></tr>`).join("");
+}
+function card(w, highlight){
+  const best = w.sellers[0];
+  const off = w.sellers.find(s => s.offer && s.available);
+  const show = highlight && off ? off : best;
+  const tags = [TYPES[w.type]||w.type, w.grapes.slice(0,3).join(", "), [w.region,w.country].filter(Boolean).join(", "), w.format, w.vintage].filter(Boolean).map(esc).join(" · ");
+  return `<article class="wine">
+    ${w.image?`<img loading="lazy" src="${esc(w.image)}" alt="">`:'<div></div>'}
+    <div><h3>${esc(w.name)}</h3><div class="tags">${tags}</div>
+      <div class="price">${off?`<span class="badge">${esc(off.offer)}</span>`:''}<b>${eur(show.price)}</b>${show.list_price?`<s>${eur(show.list_price)}</s>`:''} su ${esc(show.store_name)}
+      · con spedizione ${eur(show.order.per_bottle)}/bt per ${show.order.bottles} bt
+      ${w.sellers.length>1?` · <b>${w.sellers.length} negozi</b>, il più conveniente è ${esc(best.store_name)}`:''}</div></div>
+    <div class="rating">${w.rating?`★ ${w.rating.toFixed(1)}<small>${w.rating_count?w.rating_count.toLocaleString("it-IT")+" voti":""}${w.vivino_url?` · <a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>`:''}</small>`:'<small>senza punteggio</small>'}</div>
+    <details><summary>Confronta prezzi e spedizione</summary>
+      <table><thead><tr><th>Negozio</th><th class="n">Prezzo</th><th class="n">Spedizione</th><th class="n">${DATA.settings.bottles_per_order} bottiglie</th><th class="n">1 bottiglia</th><th class="n">Bt per sped. gratis</th></tr></thead><tbody>${sellerRows(w)}</tbody></table>
+    </details></article>`;
+}
+function fillSelect(id, values, label){
+  const el = $(id); [...new Set(values.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"it")).forEach(v => { const o=document.createElement("option"); o.value=v; o.textContent=label?label(v):v; el.appendChild(o); });
+}
+function init(){
+  const W = DATA.wines;
+  $("#meta").textContent = `Aggiornato ${new Date(DATA.generated).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short"})} · ${W.length.toLocaleString("it-IT")} vini`;
+  $("#minr").textContent = DATA.settings.min_rating.toString().replace(".",",");
+  document.querySelectorAll(".nb").forEach(e => e.textContent = DATA.settings.bottles_per_order);
+  offerIds = new Set(DATA.offers.map(o => o.wine_id));
+  const offers = W.filter(w => offerIds.has(w.id)).sort((a,b) => (b.rating-a.rating) || (a.min_price-b.min_price));
+  $("#offers").innerHTML = offers.length ? offers.map(w => card(w,true)).join("") : '<div class="empty">Nessuna offerta oggi sopra la soglia di punteggio.</div>';
+  fillSelect("#f-type", W.map(w=>w.type), v=>TYPES[v]||v);
+  fillSelect("#f-grape", W.flatMap(w=>w.grapes));
+  fillSelect("#f-region", W.map(w=>w.region));
+  fillSelect("#f-country", W.map(w=>w.country));
+  const fm = {}; W.forEach(w => fm[w.format_ml]=w.format);
+  Object.keys(fm).map(Number).sort((a,b)=>a-b).forEach(ml => { const o=document.createElement("option"); o.value=ml; o.textContent=fm[ml]; $("#f-format").appendChild(o); });
+  Object.entries(DATA.stores).forEach(([k,s]) => { const o=document.createElement("option"); o.value=k; o.textContent=s.name; $("#f-store").appendChild(o); });
+  $("#stores").innerHTML = Object.values(DATA.stores).map(s => `<tr><td>${esc(s.name)}</td><td class="n">${s.count.toLocaleString("it-IT")}</td><td class="n">${s.fee!=null?eur(s.fee):'a scaglioni'}</td><td class="n">${s.free_from!=null?eur(s.free_from):'–'}</td><td>${s.verified?'':'<span class="est">stima</span> '}${esc(s.note||'')}${s.status?' · '+esc(s.status):''}</td></tr>`).join("");
+  document.querySelectorAll(".filters input,.filters select").forEach(el => el.addEventListener("input", search));
+  search();
+}
+function search(){
+  const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const f = id => $(id).value;
+  const minr = parseFloat(f("#f-rating")) || 0;
+  let res = DATA.wines.filter(w =>
+    (!f("#f-type") || w.type===f("#f-type")) && (!f("#f-grape") || w.grapes.includes(f("#f-grape"))) &&
+    (!f("#f-region") || w.region===f("#f-region")) && (!f("#f-country") || w.country===f("#f-country")) &&
+    (!f("#f-format") || w.format_ml==f("#f-format")) && (!f("#f-store") || w.sellers.some(s=>s.store===f("#f-store"))) &&
+    (!minr || (w.rating||0) >= minr) && (!$("#f-offer").checked || w.sellers.some(s=>s.offer)) &&
+    (!$("#f-multi").checked || w.sellers.length > 1) &&
+    (!q.length || q.every(t => `${w.name} ${w.producer||""} ${w.region||""} ${w.grapes.join(" ")}`.toLowerCase().includes(t))));
+  const sort = f("#f-sort");
+  const disc = w => Math.max(0, ...w.sellers.map(s => s.discount_pct||0));
+  res.sort(sort==="price" ? (a,b)=>a.min_price-b.min_price : sort==="discount" ? (a,b)=>disc(b)-disc(a) : sort==="multi" ? (a,b)=>b.sellers.length-a.sellers.length : (a,b)=>(b.rating||0)-(a.rating||0));
+  $("#count").textContent = `${res.length.toLocaleString("it-IT")} risultati${res.length>200?" (mostro i primi 200)":""}`;
+  $("#results").innerHTML = res.slice(0,200).map(w => card(w,false)).join("") || '<div class="empty">Nessun vino con questi filtri.</div>';
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b));
+  ["offers","search","stores"].forEach(t => $("#tab-"+t).hidden = t!==b.dataset.tab);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+name: Scansione vini
+
+on:
+  schedule:
+    - cron: "30 2 * * 1-6"   # ogni notte (03:30 ora italiana d'inverno), lunedì-sabato
+    - cron: "0 1 * * 0"      # domenica: catalogo completo
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "nightly (offerte) o weekly (catalogo completo)"
+        default: nightly
+        type: choice
+        options: [nightly, weekly]
+      stores:
+        description: "solo questi negozi, separati da virgola (vuoto = tutti)"
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      BACCO_PASSWORD: ${{ secrets.BACCO_PASSWORD }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recupera l'archivio cifrato (branch "state")
+        run: |
+          git fetch origin state:state 2>/dev/null && git worktree add state state || {
+            git worktree add --orphan -b state state 2>/dev/null || { mkdir -p state; }
+          }
+          ls -la state || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Decifra l'archivio
+        run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
+
+      - name: Scansione
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "${{ github.event.schedule }}" = "0 1 * * 0" ]; then MODE=weekly; else MODE=nightly; fi
+          fi
+          BUDGET=300; [ "$MODE" = weekly ] && BUDGET=1200
+          ARGS=""
+          [ -n "${{ github.event.inputs.stores }}" ] && ARGS="--stores ${{ github.event.inputs.stores }}"
+          python -m bacco run --mode "$MODE" --vivino-budget "$BUDGET" --db data/bacco.db --out out $ARGS
+
+      - name: Salva l'archivio cifrato
+        if: always()
+        run: |
+          [ -f data/bacco.db ] || exit 0
+          python -m bacco pack --db data/bacco.db --enc state/bacco.db.enc
+          cd state
+          git config user.name "bacco-bot"
+          git config user.email "bacco-bot@users.noreply.github.com"
+          git add bacco.db.enc
+          git commit -m "Archivio $(date -u +%F)" || exit 0
+          git push origin state
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: scan
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

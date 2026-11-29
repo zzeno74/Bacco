@@ -1,0 +1,217 @@
+"""Riconoscimento di tipologia, vitigni, regione, nazione e formato dal testo del prodotto.
+
+Le pagine dei negozi sono molto diverse tra loro: qui si usa il testo disponibile
+(nome, descrizione, attributi, tag) per riempire i campi in modo uniforme.
+I dati di Vivino, quando presenti, hanno la precedenza (vedi vivino.py).
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from .models import Product
+
+TYPES = [
+    ("bollicine", r"spumante|champagne|franciacorta|prosecco|cava\b|cr[eé]mant|metodo classico|brut|pas dos[eé]|extra dry|sparkling|trentodoc|frizzante|lambrusco|sekt"),
+    ("dolce", r"passito|vin santo|moscato d.asti|sauternes|tokaj|icewine|eiswein|dolce|dessert|recioto|late harvest|vendemmia tardiva"),
+    ("fortificato", r"porto\b|port wine|marsala|sherry|jerez|madeira|banyuls"),
+    ("rosato", r"rosato|ros[eé]\b|chiaretto|cerasuolo d.abruzzo|rosado"),
+    ("bianco", r"bianco|blanc\b|white|weiss|vermentino|chardonnay|sauvignon blanc|riesling|pinot grigio|pinot gris|gew[uü]rztraminer|fiano|greco di tufo|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|timorasso|kerner|m[uü]ller|friulano|ribolla|pecorino|chablis|sancerre|albari[nñ]o|gr[uü]ner"),
+    ("rosso", r"rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re"),
+]
+
+GRAPES = [
+    "Nebbiolo", "Sangiovese", "Barbera", "Dolcetto", "Aglianico", "Primitivo", "Montepulciano",
+    "Nero d'Avola", "Nerello Mascalese", "Negroamaro", "Cannonau", "Corvina", "Corvinone", "Rondinella",
+    "Lagrein", "Teroldego", "Sagrantino", "Refosco", "Schiava", "Frappato", "Gaglioppo", "Freisa",
+    "Grignolino", "Pelaverga", "Ruchè", "Lambrusco", "Cabernet Sauvignon", "Cabernet Franc", "Merlot",
+    "Syrah", "Shiraz", "Pinot Nero", "Pinot Noir", "Grenache", "Garnacha", "Tempranillo", "Malbec",
+    "Carmenère", "Zinfandel", "Petit Verdot", "Mourvèdre", "Gamay", "Chardonnay", "Sauvignon Blanc",
+    "Sauvignon", "Riesling", "Pinot Grigio", "Pinot Gris", "Pinot Bianco", "Pinot Blanc",
+    "Gewürztraminer", "Vermentino", "Fiano", "Greco", "Falanghina", "Verdicchio", "Garganega",
+    "Cortese", "Arneis", "Trebbiano", "Grillo", "Catarratto", "Carricante", "Timorasso", "Kerner",
+    "Müller-Thurgau", "Friulano", "Ribolla Gialla", "Pecorino", "Passerina", "Moscato", "Glera",
+    "Malvasia", "Chenin Blanc", "Viognier", "Albariño", "Grüner Veltliner", "Sémillon", "Marsanne",
+    "Roussanne", "Picolit", "Nosiola", "Erbaluce", "Vernaccia", "Turbiana", "Coda di Volpe",
+]
+
+GRAPE_ALIASES = {"Shiraz": "Syrah", "Pinot Noir": "Pinot Nero", "Pinot Gris": "Pinot Grigio",
+                 "Pinot Blanc": "Pinot Bianco", "Garnacha": "Grenache", "Sauvignon": "Sauvignon Blanc"}
+
+# denominazione/zona -> (regione, nazione)
+APPELLATIONS = {
+    "barolo": ("Piemonte", "Italia"), "barbaresco": ("Piemonte", "Italia"), "langhe": ("Piemonte", "Italia"),
+    "roero": ("Piemonte", "Italia"), "gavi": ("Piemonte", "Italia"), "asti": ("Piemonte", "Italia"),
+    "alba": ("Piemonte", "Italia"), "gattinara": ("Piemonte", "Italia"), "ghemme": ("Piemonte", "Italia"),
+    "brunello": ("Toscana", "Italia"), "montalcino": ("Toscana", "Italia"), "chianti": ("Toscana", "Italia"),
+    "bolgheri": ("Toscana", "Italia"), "montepulciano": ("Toscana", "Italia"), "maremma": ("Toscana", "Italia"),
+    "toscana": ("Toscana", "Italia"), "morellino": ("Toscana", "Italia"), "vernaccia": ("Toscana", "Italia"),
+    "amarone": ("Veneto", "Italia"), "valpolicella": ("Veneto", "Italia"), "soave": ("Veneto", "Italia"),
+    "prosecco": ("Veneto", "Italia"), "valdobbiadene": ("Veneto", "Italia"), "lugana": ("Lombardia", "Italia"),
+    "franciacorta": ("Lombardia", "Italia"), "valtellina": ("Lombardia", "Italia"), "oltrepò": ("Lombardia", "Italia"),
+    "sforzato": ("Lombardia", "Italia"), "trentodoc": ("Trentino-Alto Adige", "Italia"),
+    "alto adige": ("Trentino-Alto Adige", "Italia"), "südtirol": ("Trentino-Alto Adige", "Italia"),
+    "trentino": ("Trentino-Alto Adige", "Italia"), "collio": ("Friuli-Venezia Giulia", "Italia"),
+    "friuli": ("Friuli-Venezia Giulia", "Italia"), "colli orientali": ("Friuli-Venezia Giulia", "Italia"),
+    "etna": ("Sicilia", "Italia"), "sicilia": ("Sicilia", "Italia"), "marsala": ("Sicilia", "Italia"),
+    "pantelleria": ("Sicilia", "Italia"), "vittoria": ("Sicilia", "Italia"), "taurasi": ("Campania", "Italia"),
+    "greco di tufo": ("Campania", "Italia"), "irpinia": ("Campania", "Italia"), "campania": ("Campania", "Italia"),
+    "fiano di avellino": ("Campania", "Italia"), "salento": ("Puglia", "Italia"), "manduria": ("Puglia", "Italia"),
+    "puglia": ("Puglia", "Italia"), "castel del monte": ("Puglia", "Italia"), "abruzzo": ("Abruzzo", "Italia"),
+    "verdicchio": ("Marche", "Italia"), "conero": ("Marche", "Italia"), "marche": ("Marche", "Italia"),
+    "montefalco": ("Umbria", "Italia"), "umbria": ("Umbria", "Italia"), "orvieto": ("Umbria", "Italia"),
+    "sardegna": ("Sardegna", "Italia"), "cannonau": ("Sardegna", "Italia"), "vermentino di gallura": ("Sardegna", "Italia"),
+    "vulture": ("Basilicata", "Italia"), "cirò": ("Calabria", "Italia"), "calabria": ("Calabria", "Italia"),
+    "lambrusco": ("Emilia-Romagna", "Italia"), "romagna": ("Emilia-Romagna", "Italia"), "emilia": ("Emilia-Romagna", "Italia"),
+    "lazio": ("Lazio", "Italia"), "frascati": ("Lazio", "Italia"), "liguria": ("Liguria", "Italia"),
+    "cinque terre": ("Liguria", "Italia"), "valle d'aosta": ("Valle d'Aosta", "Italia"), "molise": ("Molise", "Italia"),
+    "champagne": ("Champagne", "Francia"), "bordeaux": ("Bordeaux", "Francia"), "pauillac": ("Bordeaux", "Francia"),
+    "margaux": ("Bordeaux", "Francia"), "saint-émilion": ("Bordeaux", "Francia"), "pomerol": ("Bordeaux", "Francia"),
+    "sauternes": ("Bordeaux", "Francia"), "bourgogne": ("Borgogna", "Francia"), "chablis": ("Borgogna", "Francia"),
+    "côte de nuits": ("Borgogna", "Francia"), "beaujolais": ("Beaujolais", "Francia"),
+    "châteauneuf": ("Rodano", "Francia"), "côtes du rhône": ("Rodano", "Francia"), "hermitage": ("Rodano", "Francia"),
+    "alsace": ("Alsazia", "Francia"), "sancerre": ("Loira", "Francia"), "loire": ("Loira", "Francia"),
+    "provence": ("Provenza", "Francia"), "rioja": ("Rioja", "Spagna"), "ribera del duero": ("Ribera del Duero", "Spagna"),
+    "priorat": ("Catalogna", "Spagna"), "cava": ("Catalogna", "Spagna"), "jerez": ("Andalusia", "Spagna"),
+    "rías baixas": ("Galizia", "Spagna"), "douro": ("Douro", "Portogallo"), "porto": ("Douro", "Portogallo"),
+    "mosel": ("Mosella", "Germania"), "rheingau": ("Rheingau", "Germania"), "pfalz": ("Pfalz", "Germania"),
+    "wachau": ("Wachau", "Austria"), "tokaj": ("Tokaj", "Ungheria"), "napa": ("California", "Stati Uniti"),
+    "sonoma": ("California", "Stati Uniti"), "california": ("California", "Stati Uniti"), "oregon": ("Oregon", "Stati Uniti"),
+    "mendoza": ("Mendoza", "Argentina"), "barossa": ("South Australia", "Australia"), "marlborough": ("Marlborough", "Nuova Zelanda"),
+    "stellenbosch": ("Stellenbosch", "Sudafrica"), "maipo": ("Valle del Maipo", "Cile"), "colchagua": ("Colchagua", "Cile"),
+}
+
+COUNTRIES = {
+    "italia": "Italia", "italy": "Italia", "francia": "Francia", "france": "Francia", "spagna": "Spagna",
+    "spain": "Spagna", "españa": "Spagna", "portogallo": "Portogallo", "portugal": "Portogallo",
+    "germania": "Germania", "germany": "Germania", "deutschland": "Germania", "austria": "Austria",
+    "stati uniti": "Stati Uniti", "usa": "Stati Uniti", "united states": "Stati Uniti", "argentina": "Argentina",
+    "cile": "Cile", "chile": "Cile", "australia": "Australia", "nuova zelanda": "Nuova Zelanda",
+    "new zealand": "Nuova Zelanda", "sudafrica": "Sudafrica", "south africa": "Sudafrica",
+    "ungheria": "Ungheria", "hungary": "Ungheria", "slovenia": "Slovenia", "grecia": "Grecia", "libano": "Libano",
+}
+
+ITALIAN_REGIONS = ["Piemonte", "Valle d'Aosta", "Lombardia", "Trentino-Alto Adige", "Veneto",
+                   "Friuli-Venezia Giulia", "Liguria", "Emilia-Romagna", "Toscana", "Umbria", "Marche",
+                   "Lazio", "Abruzzo", "Molise", "Campania", "Puglia", "Basilicata", "Calabria",
+                   "Sicilia", "Sardegna"]
+
+FORMATS = [  # (regex, ml)
+    (r"\bmagnum\b|1[,.]5\s*l(?:t|itri)?\b|150\s*cl\b|1500\s*ml", 1500),
+    (r"jeroboam|\b3\s*l(?:t|itri)?\b|300\s*cl\b|doppio magnum", 3000),
+    (r"\b6\s*l(?:t|itri)?\b|matusalem|imperiale", 6000),
+    (r"\b0[,.]375\s*l|37[,.]5\s*cl|375\s*ml|mezza bottiglia|demi", 375),
+    (r"\b0[,.]5\s*l(?:t)?\b|50\s*cl\b|500\s*ml", 500),
+    (r"\b1\s*l(?:t|itro)?\b|100\s*cl\b", 1000),
+    (r"\b0[,.]75\s*l|75\s*cl\b|750\s*ml", 750),
+]
+
+FORMAT_LABELS = {375: "Mezza (0,375 L)", 500: "0,5 L", 750: "Bottiglia (0,75 L)", 1000: "1 L",
+                 1500: "Magnum (1,5 L)", 3000: "Jeroboam (3 L)", 6000: "6 L"}
+
+
+def strip_accents(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def detect_type(text: str) -> str | None:
+    t = text.lower()
+    for name, rx in TYPES:
+        if re.search(rx, t):
+            return name
+    return None
+
+
+# denominazioni che implicano il vitigno principale
+APPELLATION_GRAPES = {
+    "barolo": "Nebbiolo", "barbaresco": "Nebbiolo", "gattinara": "Nebbiolo", "ghemme": "Nebbiolo",
+    "valtellina": "Nebbiolo", "sforzato": "Nebbiolo", "roero rosso": "Nebbiolo",
+    "brunello": "Sangiovese", "rosso di montalcino": "Sangiovese", "chianti": "Sangiovese",
+    "vino nobile": "Sangiovese", "morellino": "Sangiovese", "amarone": "Corvina", "valpolicella": "Corvina",
+    "taurasi": "Aglianico", "aglianico": "Aglianico", "greco di tufo": "Greco", "fiano": "Fiano",
+    "soave": "Garganega", "gavi": "Cortese", "lugana": "Turbiana", "prosecco": "Glera",
+    "montefalco sagrantino": "Sagrantino", "cannonau": "Cannonau", "etna rosso": "Nerello Mascalese",
+    "etna bianco": "Carricante", "chablis": "Chardonnay", "sancerre": "Sauvignon Blanc",
+    "verdicchio": "Verdicchio", "primitivo": "Primitivo", "montepulciano d'abruzzo": "Montepulciano",
+    "cerasuolo di vittoria": "Nero d'Avola",
+}
+
+
+def detect_grapes(text: str) -> list[str]:
+    t = strip_accents(text.lower())
+    found = []
+    for g in GRAPES:
+        if re.search(r"\b" + re.escape(strip_accents(g.lower())) + r"\b", t):
+            g2 = GRAPE_ALIASES.get(g, g)
+            if g2 not in found:
+                found.append(g2)
+    if not found:
+        low = text.lower()
+        for k, g in APPELLATION_GRAPES.items():
+            if k in low:
+                found.append(g)
+                break
+    return found
+
+
+def detect_region_country(text: str) -> tuple[str | None, str | None]:
+    t = text.lower()
+    for r in ITALIAN_REGIONS:
+        if r.lower() in t:
+            return r, "Italia"
+    for k in sorted(APPELLATIONS, key=len, reverse=True):
+        if re.search(r"\b" + re.escape(k) + r"\b", t):
+            return APPELLATIONS[k]
+    for k, v in COUNTRIES.items():
+        if re.search(r"\b" + re.escape(k) + r"\b", t):
+            return None, v
+    return None, None
+
+
+def detect_format(text: str) -> int | None:
+    t = text.lower()
+    for rx, ml in FORMATS:
+        if re.search(rx, t):
+            return ml
+    return None
+
+
+def detect_vintage(text: str) -> int | None:
+    m = re.findall(r"\b(19[5-9]\d|20[0-3]\d)\b", text)
+    return int(m[-1]) if m else None
+
+
+def enrich(p: Product, extra_text: str = "") -> Product:
+    """Completa i campi mancanti usando nome + testo aggiuntivo."""
+    text = f"{p.name} {extra_text}"
+    if not p.wine_type:
+        p.wine_type = detect_type(text)
+    if not p.grapes:
+        p.grapes = detect_grapes(text)
+    if not p.region or not p.country:
+        r, c = detect_region_country(text)
+        p.region = p.region or r
+        p.country = p.country or c
+    if not p.format_ml:
+        p.format_ml = detect_format(p.name) or detect_format(extra_text) or 750
+    if not p.vintage:
+        p.vintage = detect_vintage(p.name)
+    return p
+
+
+_STOP = {"vino", "wine", "doc", "docg", "igt", "igp", "aoc", "dop", "cl", "ml", "lt", "l", "bottiglia",
+         "magnum", "astucciato", "cassa", "legno", "box", "gift", "con", "in", "di", "del", "della", "la",
+         "il", "le", "lo", "e", "the", "and", "de", "du", "rosso", "bianco", "75cl", "0", "75", "150", "1",
+         "5", "astuccio", "confezione"}
+
+
+def match_key(p: Product) -> str:
+    """Chiave approssimata per riconoscere la stessa bottiglia su negozi diversi.
+
+    Usata come pre-raggruppamento; matching.py rifinisce con similarità testuale.
+    """
+    base = strip_accents(f"{p.producer or ''} {p.name}".lower())
+    base = re.sub(r"\b(19|20)\d\d\b", " ", base)
+    base = re.sub(r"[^a-z0-9 ]", " ", base)
+    toks = sorted({w for w in base.split() if w not in _STOP and len(w) > 1})
+    return " ".join(toks)

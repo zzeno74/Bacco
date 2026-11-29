@@ -1,0 +1,219 @@
+"""Uso:
+  python -m bacco run --mode nightly|weekly [--stores tannico,xtrawine] [--no-email]
+  python -m bacco pack | unpack     # cifra/decifra l'archivio per salvarlo nel repository
+  python -m bacco demo              # genera il portale con dati di esempio (senza rete)
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import logging
+import os
+import sys
+from pathlib import Path
+
+import yaml
+
+from . import mailer, vivino
+from .adapters import shopify, sitemap
+from .db import DB
+from .http import Client
+from .models import Product
+from .normalize import match_key
+from .offers import build
+from .site import build_site, decrypt_bytes, encrypt_bytes
+
+ROOT = Path(__file__).resolve().parent.parent
+log = logging.getLogger("bacco")
+
+SETTINGS = {"min_rating": 4.3, "min_discount": 15, "bottles_per_order": 6, "cap": "20135"}
+
+
+def load_cfg() -> tuple[dict, dict]:
+    cfg = yaml.safe_load((ROOT / "config" / "stores.yaml").read_text(encoding="utf-8"))
+    defaults = cfg.get("defaults", {})
+    stores = {}
+    for k, s in cfg["stores"].items():
+        merged = {**defaults, **s}
+        merged["shipping"] = {**defaults.get("shipping", {}), **(s.get("shipping") or {})}
+        stores[k] = merged
+    return stores, defaults
+
+
+def crawl_store(key: str, cfg: dict, mode: str, db=None) -> tuple[list[Product], str]:
+    client = Client(delay=float(cfg.get("delay", 1.5)))
+    adapter = cfg.get("adapter")
+    if adapter == "vivino":
+        items = vivino.explore(client, cfg.get("min_rating", 4.3), cfg.get("max_pages", 40))
+        return items, f"{len(items)} vini con punteggio ≥ {cfg.get('min_rating', 4.3)}"
+    if adapter == "shopify":
+        for base in [cfg["base"], *cfg.get("alt_bases", [])]:
+            if shopify.is_shopify(client, base):
+                cfg["base"] = base
+                items = shopify.crawl(client, key, base)
+                return items, f"catalogo completo ({len(items)})"
+        if cfg.get("fallback_adapter") != "sitemap":
+            return [], "non raggiungibile"
+        adapter = "sitemap"
+    if adapter == "sitemap":
+        if mode == "weekly":
+            items = sitemap.crawl(client, key, cfg, int(cfg.get("max_products_weekly", 6000)))
+            return items, f"catalogo settimanale ({len(items)})"
+        urls = cfg.get("_watch") or []
+        items = sitemap.crawl_urls(client, key, urls)
+        return items, f"ricontrollo notturno di {len(urls)} vini da 4,3+ ({len(items)} letti)"
+    return [], "disattivato"
+
+
+def add_ratings(products: list[Product], db: DB, budget: int):
+    client = Client(delay=4.0)
+    # prima i prodotti scontati (servono per gli alert), poi gli altri
+    products = sorted(products, key=lambda p: -(p.discount_pct or 0))
+    looked = 0
+    for p in products:
+        if p.vivino_rating or p.store == "vivino":
+            continue
+        key = match_key(p) + f"|{p.vintage or ''}"
+        cached = db.vivino_get(key)
+        if cached is not None:
+            if not cached["miss"]:
+                p.vivino_rating, p.vivino_count, p.vivino_url = cached["rating"], cached["count"], cached["url"]
+            continue
+        if looked >= budget:
+            continue
+        looked += 1
+        res = vivino.search_rating(client, p)
+        db.vivino_put(key, res)
+        if res:
+            p.vivino_rating, p.vivino_count, p.vivino_url = res["rating"], res.get("count"), res.get("url")
+        if looked % 50 == 0:
+            db.commit()
+            log.info("vivino: %d ricerche", looked)
+    log.info("vivino: %d ricerche in questa esecuzione", looked)
+
+
+def run(args):
+    from concurrent.futures import ThreadPoolExecutor
+
+    stores, _ = load_cfg()
+    db = DB(args.db)
+    only = set(args.stores.split(",")) if args.stores else None
+    status = {}
+    todo = {}
+    for key, cfg in stores.items():
+        if only and key not in only:
+            continue
+        if cfg.get("enabled") is False or cfg.get("adapter") in (None, "none"):
+            status[key] = "disattivato"
+            continue
+        # per la modalità notturna servono gli URL da ricontrollare, letti ora dal db (thread principale)
+        cfg["_watch"] = db.watch_urls(key, SETTINGS["min_rating"])
+        todo[key] = cfg
+
+    def job(key):
+        try:
+            return crawl_store(key, todo[key], args.mode, None)
+        except Exception as e:  # un negozio che fallisce non deve fermare gli altri
+            log.exception("%s fallito", key)
+            return [], f"errore: {type(e).__name__}"
+
+    # negozi diversi in parallelo (ogni sito ha comunque le sue pause tra le richieste)
+    with ThreadPoolExecutor(max_workers=len(todo) or 1) as ex:
+        results = dict(zip(todo, ex.map(job, todo)))
+
+    for key, (items, st) in results.items():
+        if not items and not st.startswith("errore"):
+            st += " · nessun prodotto letto (sito cambiato o bloccato?)"
+        add_ratings(items, db, budget=args.vivino_budget)
+        for p in items:
+            db.upsert(p)
+        db.commit()
+        status[key] = st
+        log.info("%s: %s", key, st)
+
+    publish(db, stores, status, args)
+
+
+def publish(db: DB, stores: dict, status: dict, args):
+    products = db.products()
+    payload = build(products, stores, SETTINGS, db)
+    counts = {}
+    for p in products:
+        counts[p.store] = counts.get(p.store, 0) + 1
+    payload["generated"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    payload["settings"] = SETTINGS
+    payload["stores"] = {
+        k: {"name": s.get("name", k), "count": counts.get(k, 0), "fee": None if s["shipping"].get("tiers") else s["shipping"].get("fee"),
+            "free_from": s["shipping"].get("free_from"), "verified": bool(s["shipping"].get("verified")),
+            "note": s["shipping"].get("note"), "status": status.get(k)}
+        for k, s in stores.items()
+    }
+    pw = os.environ.get("BACCO_PASSWORD")
+    if not pw:
+        sys.exit("Manca BACCO_PASSWORD")
+    out = build_site(payload, pw, args.out)
+    log.info("Portale scritto in %s (%d vini, %d offerte)", out, len(payload["wines"]), len(payload["offers"]))
+
+    # alert: solo offerte non ancora segnalate allo stesso prezzo o inferiore
+    wines = {w["id"]: w for w in payload["wines"]}
+    new = []
+    for o in payload["offers"]:
+        if db.was_alerted(o["store"], o["url"], o["price"]):
+            continue
+        w = wines[o["wine_id"]]
+        s = next(s for s in w["sellers"] if s["url"] == o["url"])
+        new.append({"wine": w, "seller": s})
+        db.mark_alerted(o["store"], o["url"], o["price"])
+    db.commit()
+    (Path(args.out) / "status.json").write_text(json.dumps({"new_offers": len(new), "stores": status}))
+    if new and not args.no_email:
+        new.sort(key=lambda x: -(x["wine"]["rating"] or 0))
+        subj, body = mailer.render(new[:60], os.environ.get("SITE_URL"), SETTINGS["bottles_per_order"])
+        mailer.send(subj, body)
+    log.info("%d nuove offerte", len(new))
+
+
+def pack(args):
+    pw = os.environ["BACCO_PASSWORD"]
+    blob = encrypt_bytes(Path(args.db).read_bytes(), pw)
+    Path(args.enc).write_text(json.dumps(blob))
+
+
+def unpack(args):
+    if not Path(args.enc).exists():
+        log.info("Nessun archivio precedente: si parte da zero")
+        return
+    pw = os.environ["BACCO_PASSWORD"]
+    Path(args.db).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.db).write_bytes(decrypt_bytes(json.loads(Path(args.enc).read_text()), pw))
+
+
+def demo(args):
+    from .demo import demo_products
+    stores, _ = load_cfg()
+    db = DB(":memory:")
+    for p in demo_products():
+        db.upsert(p)
+    os.environ.setdefault("BACCO_PASSWORD", "demo")
+    args.no_email = True
+    publish(db, stores, {k: "dati di esempio" for k in stores}, args)
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    ap = argparse.ArgumentParser(prog="bacco")
+    ap.add_argument("cmd", choices=["run", "pack", "unpack", "demo"])
+    ap.add_argument("--mode", choices=["nightly", "weekly"], default="nightly")
+    ap.add_argument("--stores")
+    ap.add_argument("--db", default="data/bacco.db")
+    ap.add_argument("--enc", default="state/bacco.db.enc")
+    ap.add_argument("--out", default="out")
+    ap.add_argument("--vivino-budget", type=int, default=300)
+    ap.add_argument("--no-email", action="store_true")
+    args = ap.parse_args()
+    {"run": run, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()
