@@ -29,6 +29,7 @@ stores:
     name: Vino.com
     base: https://www.vino.com
     adapter: sitemap
+    enabled: false   # 29/11: risponde ai server di GitHub con un controllo reCAPTCHA
     sitemaps: [https://www.vino.com/sitemap.xml]
     shipping: {fee: 6.90, free_from: 69.90, verified: true, checked: 2026-11-29,
                note: "soglia 69,90 € dalla pagina spedizioni; costo 6,90 € dalle FAQ"}
@@ -65,8 +66,9 @@ stores:
   quadrifoglio:
     name: Quadrifoglio Wine
     base: https://wine.il-quadrifogliostore.it
-    adapter: shopify
-    fallback_adapter: sitemap
+    adapter: sitemap          # PrestaShop
+    sitemaps: [https://wine.il-quadrifogliostore.it/1_index_sitemap.xml]
+    url_must_contain: [".html"]
     shipping: {fee: 8.90, free_from: 99.00, verified: false, note: "spedizioni da verificare"}
 
   vivino:
