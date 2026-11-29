@@ -1,6 +1,11 @@
 name: Diagnostica link
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "script di diagnostica in scripts/ (vuoto = controllo link)"
+        required: false
 
 permissions:
   contents: read
@@ -20,4 +25,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
-      - run: python -m bacco sample --db data/bacco.db
+      - run: |
+          if [ -n "${{ github.event.inputs.script }}" ]; then python "scripts/${{ github.event.inputs.script }}"; else python -m bacco sample --db data/bacco.db; fi
