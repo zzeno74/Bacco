@@ -1,0 +1,51 @@
+name: Ripubblica portale
+
+# Rigenera la pagina dall'archivio esistente, senza scansionare i negozi.
+# Parte da solo quando cambia la grafica o la logica del portale, oppure a mano.
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "bacco/site.py", "bacco/offers.py", "bacco/normalize.py", "config/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BACCO_PASSWORD: ${{ secrets.BACCO_PASSWORD }}
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recupera l'archivio cifrato
+        run: |
+          mkdir -p state
+          git fetch origin state && git show FETCH_HEAD:bacco.db.enc > state/bacco.db.enc || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
+      - run: python -m bacco publish --db data/bacco.db --out out
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

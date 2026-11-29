@@ -51,6 +51,10 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: Usa grafica e codice più recenti di main
+        # una scansione lunga può partire prima di un aggiornamento: così pubblica sempre l'ultima versione
+        run: git fetch origin main && git checkout FETCH_HEAD -- web/ bacco/ config/
+
       - name: Decifra l'archivio
         run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
 

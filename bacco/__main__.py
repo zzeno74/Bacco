@@ -181,6 +181,14 @@ def publish(db: DB, stores: dict, status: dict, args):
     log.info("%d nuove offerte", len(new))
 
 
+def republish(args):
+    """Rigenera il portale dall'archivio esistente, senza scansionare (es. dopo un cambio di grafica)."""
+    stores, _ = load_cfg()
+    db = DB(args.db)
+    args.no_email = True
+    publish(db, stores, {}, args)
+
+
 def pack(args):
     pw = os.environ["BACCO_PASSWORD"]
     blob = encrypt_bytes(Path(args.db).read_bytes(), pw)
@@ -210,7 +218,7 @@ def demo(args):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser(prog="bacco")
-    ap.add_argument("cmd", choices=["run", "pack", "unpack", "demo"])
+    ap.add_argument("cmd", choices=["run", "publish", "pack", "unpack", "demo"])
     ap.add_argument("--mode", choices=["nightly", "weekly"], default="nightly")
     ap.add_argument("--stores")
     ap.add_argument("--db", default="data/bacco.db")
@@ -219,7 +227,7 @@ def main():
     ap.add_argument("--vivino-budget", type=int, default=300)
     ap.add_argument("--no-email", action="store_true")
     args = ap.parse_args()
-    {"run": run, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
+    {"run": run, "publish": republish, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
 
 
 if __name__ == "__main__":
