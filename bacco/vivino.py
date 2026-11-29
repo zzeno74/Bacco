@@ -130,12 +130,15 @@ def _clean_query(p: Product) -> str:
     return re.sub(r"\s+", " ", name).strip()
 
 
+BLOCKED = {"blocked": True}  # Vivino non ha risposto (es. 403): non va salvato come "non trovato"
+
+
 def search_rating(client: Client, p: Product) -> dict | None:
     """Cerca la bottiglia su Vivino. Ritorna {rating, count, url, name} oppure None."""
     q = _clean_query(p)
     r = client.get(f"{BASE}/search/wines?q={quote_plus(q)}", delay=6.0)
     if r is None:
-        return None
+        return BLOCKED
     cands = _parse_search(r.text)
     best, best_score = None, 0
     target = match_key(p)

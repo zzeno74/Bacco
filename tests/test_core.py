@@ -100,3 +100,10 @@ def test_shopify_skips_not_available_eu():
     sp = {"title": "Ca' del Bosco Maurizio Zanella 1998", "handle": "z", "product_type": "Vino rosso",
           "tags": ["available_eu:boolean:false"], "variants": [{"price": "38.52", "available": True}], "images": []}
     assert from_shopify(sp, "s", "https://s") is None
+
+
+def test_is_wine():
+    from bacco.normalize import is_wine
+    ok = lambda n: is_wine(Product(store="s", url="u", name=n))  # noqa: E731
+    assert ok("Barolo 2019") and ok("Porto Tawny 10 anni") and ok("Sherry Fino")
+    assert not ok("Grappa Stravecchia - San Leonardo") and not ok("Tonic Water Indian - Fever-Tree") and not ok("Tequila Añejo")

@@ -6,7 +6,7 @@ import statistics
 from .db import DB
 from .matching import group_products
 from .models import Product
-from .normalize import FORMAT_LABELS
+from .normalize import FORMAT_LABELS, is_wine
 from .shipping import order_total
 from .vivino import fix_url
 
@@ -32,7 +32,7 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
 
     # solo bottiglie acquistabili: i prodotti non disponibili (es. annate in archivio) hanno spesso
     # prezzi vecchi o senza IVA e la loro pagina non si apre
-    groups = group_products([p for p in products if p.price and p.available])
+    groups = group_products([p for p in products if p.price and p.available and is_wine(p)])
     wines, offers = [], []
     for g in groups:
         rated = [p for p in g if p.vivino_rating]

@@ -20,7 +20,7 @@ from .adapters import shopify, sitemap
 from .db import DB
 from .http import Client
 from .models import Product
-from .normalize import match_key
+from .normalize import is_wine, match_key
 from .offers import build
 from .site import build_site, decrypt_bytes, encrypt_bytes
 
@@ -71,7 +71,8 @@ def add_ratings(products: list[Product], db: DB, budget: int) -> int:
     client = Client(delay=6.0)
     # prima i prodotti scontati (servono per gli alert), poi gli altri
     products = sorted(products, key=lambda p: -(p.discount_pct or 0))
-    looked = 0
+    products = [p for p in products if is_wine(p)]
+    looked = blocked = 0
     for p in products:
         if p.vivino_rating or p.store == "vivino":
             continue
@@ -85,6 +86,13 @@ def add_ratings(products: list[Product], db: DB, budget: int) -> int:
             continue
         looked += 1
         res = vivino.search_rating(client, p)
+        if res is vivino.BLOCKED:
+            blocked += 1
+            if blocked >= 5:
+                log.warning("vivino: la ricerca è bloccata (5 rifiuti di fila), interrompo")
+                break
+            continue
+        blocked = 0
         db.vivino_put(key, res)
         if res:
             p.vivino_rating, p.vivino_count, p.vivino_url = res["rating"], res.get("count"), res.get("url")
@@ -139,6 +147,8 @@ def run(args):
         for p in items:
             db.upsert(p)
     db.commit()
+    # migrazione: togli dalla cache i "non trovato" salvati il 29/11 mentre Vivino bloccava
+    db.c.execute("DELETE FROM vivino WHERE rating IS NULL AND checked = '2026-11-29'")
     budget = args.vivino_budget
     # prima i negozi con più prodotti scontati, così gli alert hanno i punteggi
     order = sorted(results, key=lambda k: -sum(1 for p in results[k][0] if (p.discount_pct or 0) >= SETTINGS["min_discount"]))

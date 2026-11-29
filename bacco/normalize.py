@@ -258,3 +258,16 @@ def detect_critics(text: str) -> dict:
         if m:
             out[name] = f"{fn(m)}/{mx}"
     return out
+
+
+NOT_WINE = re.compile(
+    r"(?i)\b(grappa|whisk(e)?y|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|calvados|amaro|liquore|"
+    r"limoncello|sambuca|vermouth|bitter|birra|beer|cidre|sidro|tonic|ginger beer|soft drink|acqua|water|"
+    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo)\b"
+)
+
+
+def is_wine(p) -> bool:
+    """Esclude distillati, bibite e accessori che alcuni negozi vendono insieme al vino.
+    Porto, Marsala, Sherry e Madeira restano: sono vini fortificati."""
+    return not NOT_WINE.search(p.name or "")
