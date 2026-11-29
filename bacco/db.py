@@ -82,5 +82,16 @@ class DB:
     def mark_alerted(self, store: str, url: str, price: float):
         self.c.execute("INSERT OR IGNORE INTO alerted VALUES (?,?,?,?)", (store, url, price, today()))
 
+    def prune(self, store: str):
+        """Dopo una lettura completa del catalogo, toglie i prodotti del negozio non più trovati."""
+        self.c.execute("DELETE FROM products WHERE store=? AND last_seen < ?", (store, today()))
+
+    def drop_foreign_vivino(self):
+        from .vivino import is_italian_offer
+        rows = self.c.execute("SELECT url FROM products WHERE store='vivino'").fetchall()
+        bad = [(u,) for (u,) in rows if not is_italian_offer(u)]
+        self.c.executemany("DELETE FROM products WHERE store='vivino' AND url=?", bad)
+        return len(bad)
+
     def commit(self):
         self.c.commit()

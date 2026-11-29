@@ -135,6 +135,8 @@ def run(args):
         budget -= add_ratings(items, db, budget=max(budget, 0))
         for p in items:
             db.upsert(p)
+        if items and ("catalogo" in st or key == "vivino"):
+            db.prune(key)
         db.commit()
         status[key] = st
         log.info("%s: %s", key, st)
@@ -143,6 +145,9 @@ def run(args):
 
 
 def publish(db: DB, stores: dict, status: dict, args):
+    n = db.drop_foreign_vivino()
+    if n:
+        log.info("vivino: tolte %d offerte di negozi esteri", n)
     products = db.products()
     payload = build(products, stores, SETTINGS, db)
     counts = {}

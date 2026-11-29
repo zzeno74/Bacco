@@ -79,3 +79,18 @@ def test_critics():
     sp = {"title": "Sassicaia 2020", "handle": "s", "vendor": "Tenuta San Guido", "product_type": "Vino rosso",
           "tags": ["WS 97", "Toscana"], "variants": [{"price": "300"}], "images": []}
     assert from_shopify(sp, "s", "https://s").critics == {"Wine Spectator": 97}
+
+
+def test_vivino_foreign_filtered():
+    from bacco.vivino import is_italian_offer
+    assert is_italian_offer("https://www.vivino.com/w/1?year=2019")
+    assert not is_italian_offer("https://www.drinkdivino.com/x.html")
+    m = {"vintage": {"year": 2019, "statistics": {}, "wine": {"id": 1, "name": "X", "type_id": 1}},
+         "price": {"amount": 10, "url": "https://www.nolimitfinewines.com/p"}}
+    assert _from_match(m, 1) is None
+
+
+def test_shopify_skips_unavailable():
+    sp = {"title": "Vino rosso X", "handle": "x", "product_type": "Vino", "tags": [],
+          "variants": [{"price": "10", "available": False}], "images": []}
+    assert from_shopify(sp, "s", "https://s") is None

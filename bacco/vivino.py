@@ -60,6 +60,8 @@ def _from_match(m: dict, type_id: int) -> Product | None:
     amount = price.get("amount")
     if not amount:
         return None
+    if price.get("url") and not is_italian_offer(_abs(price.get("url"))):
+        return None
     stats = v.get("statistics") or {}
     region = w.get("region") or {}
     country = (region.get("country") or {}).get("name")
@@ -95,6 +97,14 @@ def _abs(u):
     if u.startswith("/"):
         return BASE + u
     return u if u.startswith("http") else None
+
+
+def is_italian_offer(url: str | None) -> bool:
+    """Le offerte "explore" possono rimandare a enoteche estere che non spediscono in Italia:
+    teniamo solo quelle vendute su Vivino stesso o da negozi con dominio italiano."""
+    from urllib.parse import urlparse
+    host = urlparse(url or "").netloc.lower()
+    return host.endswith("vivino.com") or host.endswith(".it")
 
 
 def _clean_query(p: Product) -> str:

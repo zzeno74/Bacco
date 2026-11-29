@@ -47,6 +47,10 @@ def from_shopify(sp: dict, store: str, base: str) -> Product | None:
     variants = sp.get("variants") or []
     if not variants:
         return None
+    # i prodotti non più in vendita restano nel feed ma la pagina rimanda alla home: li saltiamo
+    variants = [x for x in variants if x.get("available", True)]
+    if not variants:
+        return None
     v = min(variants, key=lambda x: float(x.get("price") or 1e9))
     try:
         price = float(v.get("price"))
