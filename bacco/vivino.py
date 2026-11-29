@@ -97,7 +97,7 @@ def _clean_query(p: Product) -> str:
 def search_rating(client: Client, p: Product) -> dict | None:
     """Cerca la bottiglia su Vivino. Ritorna {rating, count, url, name} oppure None."""
     q = _clean_query(p)
-    r = client.get(f"{BASE}/search/wines?q={quote_plus(q)}", delay=4.0)
+    r = client.get(f"{BASE}/search/wines?q={quote_plus(q)}", delay=6.0)
     if r is None:
         return None
     cands = _parse_search(r.text)

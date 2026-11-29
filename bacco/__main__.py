@@ -57,7 +57,7 @@ def crawl_store(key: str, cfg: dict, mode: str, db=None) -> tuple[list[Product],
             return [], "non raggiungibile"
         adapter = "sitemap"
     if adapter == "sitemap":
-        if mode == "weekly":
+        if mode == "weekly" or not cfg.get("_known"):  # negozio mai letto: serve il catalogo
             items = sitemap.crawl(client, key, cfg, int(cfg.get("max_products_weekly", 6000)))
             return items, f"catalogo settimanale ({len(items)})"
         urls = cfg.get("_watch") or []
@@ -66,8 +66,9 @@ def crawl_store(key: str, cfg: dict, mode: str, db=None) -> tuple[list[Product],
     return [], "disattivato"
 
 
-def add_ratings(products: list[Product], db: DB, budget: int):
-    client = Client(delay=4.0)
+def add_ratings(products: list[Product], db: DB, budget: int) -> int:
+    """Ritorna il numero di ricerche Vivino fatte (il budget è condiviso tra i negozi)."""
+    client = Client(delay=6.0)
     # prima i prodotti scontati (servono per gli alert), poi gli altri
     products = sorted(products, key=lambda p: -(p.discount_pct or 0))
     looked = 0
@@ -91,6 +92,7 @@ def add_ratings(products: list[Product], db: DB, budget: int):
             db.commit()
             log.info("vivino: %d ricerche", looked)
     log.info("vivino: %d ricerche in questa esecuzione", looked)
+    return looked
 
 
 def run(args):
@@ -109,6 +111,7 @@ def run(args):
             continue
         # per la modalità notturna servono gli URL da ricontrollare, letti ora dal db (thread principale)
         cfg["_watch"] = db.watch_urls(key, SETTINGS["min_rating"])
+        cfg["_known"] = db.c.execute("SELECT COUNT(*) FROM products WHERE store=?", (key,)).fetchone()[0]
         todo[key] = cfg
 
     def job(key):
@@ -122,10 +125,14 @@ def run(args):
     with ThreadPoolExecutor(max_workers=len(todo) or 1) as ex:
         results = dict(zip(todo, ex.map(job, todo)))
 
-    for key, (items, st) in results.items():
+    budget = args.vivino_budget
+    # prima i negozi con più prodotti scontati, così gli alert hanno i punteggi
+    order = sorted(results, key=lambda k: -sum(1 for p in results[k][0] if (p.discount_pct or 0) >= SETTINGS["min_discount"]))
+    for key in order:
+        items, st = results[key]
         if not items and not st.startswith("errore"):
             st += " · nessun prodotto letto (sito cambiato o bloccato?)"
-        add_ratings(items, db, budget=args.vivino_budget)
+        budget -= add_ratings(items, db, budget=max(budget, 0))
         for p in items:
             db.upsert(p)
         db.commit()

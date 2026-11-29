@@ -60,7 +60,7 @@ jobs:
           if [ -z "$MODE" ]; then
             if [ "${{ github.event.schedule }}" = "0 1 * * 0" ]; then MODE=weekly; else MODE=nightly; fi
           fi
-          BUDGET=300; [ "$MODE" = weekly ] && BUDGET=1200
+          BUDGET=400; [ "$MODE" = weekly ] && BUDGET=900
           ARGS=""
           [ -n "${{ github.event.inputs.stores }}" ] && ARGS="--stores ${{ github.event.inputs.stores }}"
           python -m bacco run --mode "$MODE" --vivino-budget "$BUDGET" --db data/bacco.db --out out $ARGS
