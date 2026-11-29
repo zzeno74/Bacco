@@ -76,7 +76,7 @@ def add_ratings(products: list[Product], db: DB, budget: int) -> int:
     for p in products:
         if p.vivino_rating or p.store == "vivino":
             continue
-        key = match_key(p) + f"|{p.vintage or ''}"
+        key = rating_key(p)
         cached = db.vivino_get(key)
         if cached is not None:
             if not cached["miss"]:
@@ -101,6 +101,78 @@ def add_ratings(products: list[Product], db: DB, budget: int) -> int:
             log.info("vivino: %d ricerche", looked)
     log.info("vivino: %d ricerche in questa esecuzione", looked)
     return looked
+
+
+def rating_key(p: Product) -> str:
+    return match_key(p) + f"|{p.vintage or ''}"
+
+
+def apply_cached_ratings(products: list[Product], db: DB):
+    """Usa i punteggi arrivati dopo la lettura del prodotto (es. dalla ricerca fatta sul Mac)."""
+    for p in products:
+        if not p.vivino_rating and p.store != "vivino":
+            c = db.vivino_get(rating_key(p), max_age_days=365)
+            if c and not c["miss"]:
+                p.vivino_rating, p.vivino_count, p.vivino_url = c["rating"], c["count"], c["url"]
+
+
+def ratings_local(args):
+    """Da lanciare su un computer di casa (Vivino blocca i server di GitHub).
+
+    Legge l'archivio, cerca su Vivino le bottiglie ancora senza punteggio (prima quelle in sconto)
+    e salva i risultati cifrati in ratings/vivino.enc, che la scansione su GitHub importa.
+    """
+    import time
+    from . import http as bhttp
+    db = DB(args.db)
+    path = Path(args.ratings)
+    pw = os.environ["BACCO_PASSWORD"]
+    store = json.loads(decrypt_bytes(json.loads(path.read_text()), pw)) if path.exists() else {}
+    for k, v in store.items():  # porta nel db locale quello che è già stato trovato
+        db.vivino_put(k, v.get("res"))
+    bhttp.DEADLINE = time.time() + args.rating_minutes * 60
+    products = [p for p in db.products() if p.available and not p.vivino_rating]
+    client = Client(delay=6.0)
+    products.sort(key=lambda p: -(p.discount_pct or 0))
+    looked = blocked = found = 0
+    for p in products:
+        if not is_wine(p) or p.store == "vivino":
+            continue
+        k = rating_key(p)
+        if k in store or db.vivino_get(k) is not None:
+            continue
+        if looked >= args.vivino_budget:
+            break
+        looked += 1
+        res = vivino.search_rating(client, p)
+        if res is vivino.BLOCKED:
+            blocked += 1
+            if blocked >= 5:
+                log.warning("vivino: bloccato anche da qui, interrompo")
+                break
+            continue
+        blocked = 0
+        store[k] = {"res": res, "day": dt.date.today().isoformat()}
+        found += bool(res)
+        if looked % 25 == 0:
+            log.info("vivino: %d ricerche, %d punteggi trovati", looked, found)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(encrypt_bytes(json.dumps(store).encode(), pw)))
+    log.info("vivino: %d ricerche, %d punteggi trovati, %d in archivio", looked, found, len(store))
+
+
+def merge_ratings(args):
+    """Importa nel db i punteggi cercati dal computer di casa."""
+    path = Path(args.ratings)
+    if not path.exists():
+        log.info("Nessun file di punteggi da importare")
+        return
+    db = DB(args.db)
+    store = json.loads(decrypt_bytes(json.loads(path.read_text()), os.environ["BACCO_PASSWORD"]))
+    for k, v in store.items():
+        db.vivino_put(k, v.get("res"))
+    db.commit()
+    log.info("Importati %d punteggi Vivino", len(store))
 
 
 def run(args):
@@ -173,6 +245,7 @@ def publish(db: DB, stores: dict, status: dict, args):
     if n:
         log.info("vivino: tolte %d offerte di negozi esteri", n)
     products = db.products()
+    apply_cached_ratings(products, db)
     payload = build(products, stores, SETTINGS, db)
     counts = {}
     for p in products:
@@ -258,18 +331,19 @@ def demo(args):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser(prog="bacco")
-    ap.add_argument("cmd", choices=["run", "publish", "sample", "pack", "unpack", "demo"])
+    ap.add_argument("cmd", choices=["run", "publish", "sample", "ratings", "merge-ratings", "pack", "unpack", "demo"])
     ap.add_argument("--mode", choices=["nightly", "weekly"], default="nightly")
     ap.add_argument("--stores")
     ap.add_argument("--db", default="data/bacco.db")
     ap.add_argument("--enc", default="state/bacco.db.enc")
     ap.add_argument("--out", default="out")
+    ap.add_argument("--ratings", default="ratings/vivino.enc")
     ap.add_argument("--vivino-budget", type=int, default=300)
     ap.add_argument("--no-email", action="store_true")
     ap.add_argument("--crawl-minutes", type=int, default=250, help="tempo massimo per leggere i negozi")
     ap.add_argument("--rating-minutes", type=int, default=60, help="tempo massimo per i punteggi Vivino")
     args = ap.parse_args()
-    {"run": run, "publish": republish, "sample": sample, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
+    {"run": run, "publish": republish, "sample": sample, "ratings": ratings_local, "merge-ratings": merge_ratings, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
 
 
 if __name__ == "__main__":

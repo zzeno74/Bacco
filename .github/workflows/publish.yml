@@ -35,6 +35,12 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
+
+      - name: Importa i punteggi Vivino cercati dal computer di casa
+        run: |
+          mkdir -p ratings
+          git fetch origin ratings 2>/dev/null && git show FETCH_HEAD:vivino.enc > ratings/vivino.enc || rm -f ratings/vivino.enc
+          python -m bacco merge-ratings --db data/bacco.db --ratings ratings/vivino.enc
       - run: python -m bacco publish --db data/bacco.db --out out
       - uses: actions/upload-pages-artifact@v3
         with:
