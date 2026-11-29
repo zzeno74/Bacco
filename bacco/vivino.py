@@ -99,6 +99,22 @@ def _abs(u):
     return u if u.startswith("http") else None
 
 
+def fix_url(u: str | None) -> str | None:
+    """Corregge i link Vivino salvati dalle prime scansioni.
+
+    Le prime versioni costruivano https://www.vivino.com/wines/<id del vino>, ma /wines/ vuole l'id
+    dell'annata, quindi la pagina non si apriva. Il formato giusto per l'id del vino è /w/<id>.
+    I link forniti da Vivino stesso (http://www.vivino.com/wines/<id annata>) sono validi.
+    """
+    if not u:
+        return u
+    if u.startswith("https://www.vivino.com/wines/"):
+        return "https://www.vivino.com/w/" + u[len("https://www.vivino.com/wines/"):]
+    if u.startswith("http://"):
+        return "https://" + u[len("http://"):]
+    return u
+
+
 def is_italian_offer(url: str | None) -> bool:
     """Le offerte "explore" possono rimandare a enoteche estere che non spediscono in Italia:
     teniamo solo quelle vendute su Vivino stesso o da negozi con dominio italiano."""

@@ -8,6 +8,7 @@ from .matching import group_products
 from .models import Product
 from .normalize import FORMAT_LABELS
 from .shipping import order_total
+from .vivino import fix_url
 
 
 def offer_reason(p: Product, db: DB | None, min_discount: float) -> str | None:
@@ -61,7 +62,7 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
             "image": first("image"),
             "rating": best_rated.vivino_rating if best_rated else None,
             "rating_count": best_rated.vivino_count if best_rated else None,
-            "vivino_url": best_rated.vivino_url if best_rated else None,
+            "vivino_url": fix_url(best_rated.vivino_url) if best_rated else None,
             "sellers": [],
         }
         for p in sorted(g, key=lambda x: x.price):
@@ -70,7 +71,7 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
             s = {
                 "store": p.store,
                 "store_name": (stores_cfg.get(p.store) or {}).get("name", p.store),
-                "url": p.url,
+                "url": fix_url(p.url) if p.store == "vivino" else p.url,
                 "price": p.price,
                 "list_price": p.list_price,
                 "discount_pct": p.discount_pct,
