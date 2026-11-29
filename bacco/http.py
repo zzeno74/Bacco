@@ -29,7 +29,7 @@ class Client:
             {
                 "User-Agent": UA,
                 "Accept-Language": "it-IT,it;q=0.9,en;q=0.6",
-                "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             }
         )
         self.delay = delay
