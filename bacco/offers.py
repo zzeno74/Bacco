@@ -41,8 +41,14 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
             for x in p.grapes:
                 if x not in grapes:
                     grapes.append(x)
+        critics: dict = {}
+        for p in g:
+            for k, v in (p.critics or {}).items():
+                if k not in critics or (isinstance(v, (int, float)) and isinstance(critics[k], (int, float)) and v > critics[k]):
+                    critics[k] = v
         w = {
             "id": f"{ref.store}:{ref.url}",
+            "critics": critics,
             "name": ref.name,
             "producer": first("producer"),
             "vintage": first("vintage"),

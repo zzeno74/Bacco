@@ -25,6 +25,8 @@ class Product:
     vivino_rating: float | None = None
     vivino_count: int | None = None
     vivino_url: str | None = None
+    # punteggi della critica riportati dal negozio: {"Wine Spectator": 94, "James Suckling": 95, ...}
+    critics: dict = field(default_factory=dict)
 
     @property
     def discount_pct(self) -> float | None:

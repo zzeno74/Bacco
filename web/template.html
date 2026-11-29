@@ -109,6 +109,10 @@ input[type=number]{font-family:var(--mono);padding:7px 8px}
 .score{display:inline-flex;align-items:baseline;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
 .score b{font:600 15px var(--mono);color:var(--ink)}
 .score .stars{color:var(--accent);letter-spacing:1px}
+.score{flex-wrap:wrap}
+.crit{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:6px}
+.cb{display:inline-flex;align-items:baseline;gap:5px;font:600 13px var(--mono);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card)}
+.cb em{font:600 10px var(--body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .where{font-size:13px;margin-top:6px}
 .where b{font-weight:600}
 details{margin-top:10px}
@@ -496,6 +500,14 @@ tr.na td{opacity:.55}
 (() => {
   const {TYPES, eur, esc, bottle, sellerTable, tags} = Bacco;
   const stars = r => "★".repeat(Math.round(r)) ;
+  /* punteggi della critica: Wine Spectator per primo, accanto a Vivino */
+  const CRIT = {"Wine Spectator": "WS", "James Suckling": "JS", "Robert Parker": "RP", "Gambero Rosso": "Gambero Rosso", "Bibenda": "Bibenda"};
+  const critics = w => {
+    const e = Object.entries(w.critics || {});
+    if (!e.length) return "";
+    e.sort((a, b) => (b[0] === "Wine Spectator") - (a[0] === "Wine Spectator"));
+    return `<span class="crit">${e.map(([k, v]) => `<span class="cb" title="${esc(k)}"><em>${esc(CRIT[k] || k)}</em>${esc(v)}</span>`).join("")}</span>`;
+  };
   window.BaccoView = {
     card(w, highlight) {
       const best = w.sellers[0];
@@ -508,7 +520,7 @@ tr.na td{opacity:.55}
           <div class="kicker">${esc(TYPES[w.type] || "Vino")}${w.vintage ? " · " + w.vintage : ""}</div>
           <h3>${esc(w.producer || "")} <span class="v">${esc(w.name.replace(w.producer || "", "").replace(String(w.vintage || ""), "").trim())}</span></h3>
           <div class="meta2">${tags(w).map(esc).join(" · ")}</div>
-          <div class="score">${w.rating ? `<b>${w.rating.toFixed(1).replace(".", ",")}</b><span class="stars">${stars(w.rating)}</span>${w.rating_count ? w.rating_count.toLocaleString("it-IT") + " voti su " : ""}${w.vivino_url ? `<a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>` : "Vivino"}` : "senza punteggio"}</div>
+          <div class="score">${w.rating ? `<b>${w.rating.toFixed(1).replace(".", ",")}</b><span class="stars">${stars(w.rating)}</span>${w.rating_count ? w.rating_count.toLocaleString("it-IT") + " voti su " : ""}${w.vivino_url ? `<a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>` : "Vivino"}` : "senza punteggio"}${critics(w)}</div>
           <div class="where">Su <b>${esc(s.store_name)}</b>${w.sellers.length > 1 ? ` · ${w.sellers.length} negozi, il più conveniente con spedizione è <b>${esc(best.store_name)}</b>` : ""}</div>
           <details><summary>Confronta prezzi e spedizione</summary>${sellerTable(w)}</details>
         </div>

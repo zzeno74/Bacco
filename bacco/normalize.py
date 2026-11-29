@@ -196,6 +196,8 @@ def enrich(p: Product, extra_text: str = "") -> Product:
         p.format_ml = detect_format(p.name) or detect_format(extra_text) or 750
     if not p.vintage:
         p.vintage = detect_vintage(p.name)
+    if not p.critics:
+        p.critics = detect_critics(text)
     return p
 
 
@@ -215,3 +217,44 @@ def match_key(p: Product) -> str:
     base = re.sub(r"[^a-z0-9 ]", " ", base)
     toks = sorted({w for w in base.split() if w not in _STOP and len(w) > 1})
     return " ".join(toks)
+
+
+# Punteggi della critica come li stampano i negozi (es. "Wine Spectator 94", "WS: 94/100", "JS 95").
+CRITICS = [  # (nome, nomi estesi senza distinzione maiuscole, sigle solo maiuscole)
+    ("Wine Spectator", r"wine\s*spectator", r"WS"),
+    ("James Suckling", r"james\s*suckling|suckling", r"JS"),
+    ("Robert Parker", r"robert\s*parker|wine\s*advocate|parker", r"RP|WA"),
+    ("Wine Enthusiast", r"wine\s*enthusiast", r"WE"),
+    ("Decanter", r"decanter", r"DEC"),
+    ("Antonio Galloni", r"antonio\s*galloni|galloni|vinous", r"AG"),
+    ("Jancis Robinson", r"jancis\s*robinson", r"JR"),
+    ("Luca Maroni", r"luca\s*maroni", r"LM"),
+    ("Doctor Wine", r"doctor\s*wine", r"DW"),
+]
+_SCORE = r"[\s:\-–]*(?:punti\s*|points?\s*|pt\.?\s*)?(\d{2,3}(?:[.,]5)?)(?!\d)(?:\s*(?:/|su)\s*100)?"
+GUIDES = [  # guide italiane con simboli
+    ("Gambero Rosso", r"(tre|3|due|2)\s*bicchieri", lambda m: 3 if m.group(1) in ("tre", "3") else 2, 3),
+    ("Bibenda", r"(cinque|5|quattro|4)\s*grappoli", lambda m: 5 if m.group(1) in ("cinque", "5") else 4, 5),
+    ("Veronelli", r"(tre|3)\s*stelle\s*(oro|veronelli)", lambda m: 3, 3),
+]
+
+
+def detect_critics(text: str) -> dict:
+    out: dict = {}
+    if not text:
+        return out
+    for name, long_rx, abbr_rx in CRITICS:
+        pats = [re.compile(r"(?i)\b(?:" + long_rx + r")" + _SCORE),
+                re.compile(r"\b(?:" + abbr_rx + r")" + _SCORE)]
+        for pat in pats:
+            for m in pat.finditer(text):
+                v = float(m.group(1).replace(",", "."))
+                if 80 <= v <= 100:
+                    v = v if v % 1 else int(v)
+                    out[name] = max(out.get(name, 0), v)
+    low = text.lower()
+    for name, rx, fn, mx in GUIDES:
+        m = re.search(rx, low)
+        if m:
+            out[name] = f"{fn(m)}/{mx}"
+    return out
