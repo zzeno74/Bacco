@@ -96,8 +96,13 @@ def add_ratings(products: list[Product], db: DB, budget: int) -> int:
 
 
 def run(args):
+    import time
     from concurrent.futures import ThreadPoolExecutor
 
+    from . import http as bhttp
+
+    start = time.time()
+    bhttp.DEADLINE = start + args.crawl_minutes * 60
     stores, _ = load_cfg()
     db = DB(args.db)
     only = set(args.stores.split(",")) if args.stores else None
@@ -125,6 +130,15 @@ def run(args):
     with ThreadPoolExecutor(max_workers=len(todo) or 1) as ex:
         results = dict(zip(todo, ex.map(job, todo)))
 
+    truncated = bhttp.DEADLINE_HIT
+    if truncated:
+        log.warning("Tempo massimo raggiunto durante la lettura: cataloghi parziali, nessuna pulizia")
+    bhttp.DEADLINE = time.time() + args.rating_minutes * 60
+    # salva subito i prodotti letti (anche se poi la ricerca dei punteggi si interrompe)
+    for key, (items, _st) in results.items():
+        for p in items:
+            db.upsert(p)
+    db.commit()
     budget = args.vivino_budget
     # prima i negozi con più prodotti scontati, così gli alert hanno i punteggi
     order = sorted(results, key=lambda k: -sum(1 for p in results[k][0] if (p.discount_pct or 0) >= SETTINGS["min_discount"]))
@@ -135,7 +149,7 @@ def run(args):
         budget -= add_ratings(items, db, budget=max(budget, 0))
         for p in items:
             db.upsert(p)
-        if items and ("catalogo" in st or key == "vivino"):
+        if items and not truncated and ("catalogo" in st or key == "vivino"):
             db.prune(key)
         db.commit()
         status[key] = st
@@ -242,6 +256,8 @@ def main():
     ap.add_argument("--out", default="out")
     ap.add_argument("--vivino-budget", type=int, default=300)
     ap.add_argument("--no-email", action="store_true")
+    ap.add_argument("--crawl-minutes", type=int, default=250, help="tempo massimo per leggere i negozi")
+    ap.add_argument("--rating-minutes", type=int, default=60, help="tempo massimo per i punteggi Vivino")
     args = ap.parse_args()
     {"run": run, "publish": republish, "sample": sample, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
 

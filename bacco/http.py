@@ -16,6 +16,12 @@ UA = (
 )
 
 
+# Ora limite (epoch) oltre la quale non si fanno più richieste: evita che GitHub interrompa
+# il lavoro a metà senza salvare. La imposta __main__.run.
+DEADLINE: float | None = None
+DEADLINE_HIT = False
+
+
 class Client:
     def __init__(self, delay: float = 1.5):
         self.s = requests.Session()
@@ -40,6 +46,10 @@ class Client:
     def get(self, url: str, *, delay: float | None = None, retries: int = 2, **kw):
         """Ritorna la Response oppure None (errori/blocchi vengono loggati, non sollevati)."""
         for attempt in range(retries + 1):
+            if DEADLINE and time.time() > DEADLINE:
+                global DEADLINE_HIT
+                DEADLINE_HIT = True
+                return None
             self._wait(url, delay)
             try:
                 r = self.s.get(url, timeout=30, **kw)
