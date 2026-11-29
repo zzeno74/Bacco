@@ -139,14 +139,19 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
         return None
 
     # tabelle di attributi ("Vitigno", "Regione", "Formato" ...) spesso presenti in pagina
-    for row in soup.select("tr, li, dl div")[:400]:
+    for row in soup.select("tr, li, dl div, dl")[:400]:
+        if row.find_parent(["nav", "header", "footer"]) or (row.name == "li" and row.find("a")):
+            continue  # menu e link di navigazione: non sono attributi del prodotto
         txt = row.get_text(" ", strip=True)
+        if row.name == "li" and ":" not in txt:
+            continue
         if 3 < len(txt) < 140 and re.match(
             r"(?i)(vitign|uvaggio|grape|regione|region|nazione|paese|country|denominazione|formato|tipologia|colore|annata)",
             txt,
         ):
             extra.append(txt)
 
+    name = re.split(r"\s+[|–]\s+", name.strip())[0]  # toglie " | Nome negozio" dal titolo
     p = Product(store=store, url=url, name=name.strip(), price=price, list_price=list_price,
                 available=available, producer=brand, image=image, gtin=str(gtin) if gtin else None)
     p = enrich(p, " | ".join(extra))

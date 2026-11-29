@@ -184,16 +184,21 @@ def detect_vintage(text: str) -> int | None:
 def enrich(p: Product, extra_text: str = "") -> Product:
     """Completa i campi mancanti usando nome + testo aggiuntivo."""
     text = f"{p.name} {extra_text}"
+    # il nome del prodotto è la fonte più affidabile; il resto della pagina solo se il nome non basta
     if not p.wine_type:
-        p.wine_type = detect_type(text)
+        p.wine_type = detect_type(p.name) or detect_type(extra_text)
     if not p.grapes:
-        p.grapes = detect_grapes(text)
+        p.grapes = detect_grapes(p.name) or detect_grapes(extra_text)[:3]
     if not p.region or not p.country:
-        r, c = detect_region_country(text)
+        r, c = detect_region_country(p.name)
+        if not r:
+            r2, c2 = detect_region_country(extra_text)
+            r, c = r2, c or c2
         p.region = p.region or r
         p.country = p.country or c
     if not p.format_ml:
-        p.format_ml = detect_format(p.name) or detect_format(extra_text) or 750
+        fm = re.search(r"(?i)formato[^|]{0,30}", extra_text)
+        p.format_ml = detect_format(p.name) or (detect_format(fm.group(0)) if fm else None) or 750
     if not p.vintage:
         p.vintage = detect_vintage(p.name)
     if not p.critics:
