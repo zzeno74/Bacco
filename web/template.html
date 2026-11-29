@@ -2,101 +2,534 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Bacco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-:root{--bg:#faf7f5;--card:#fff;--ink:#231a1f;--muted:#76686f;--line:#e8dfe2;--wine:#7b1e3a;--wine-soft:#f5e6eb;--ok:#2f6b3f;--ok-soft:#e5f2e8;--warn:#8a5a00}
-@media (prefers-color-scheme:dark){:root{--bg:#171214;--card:#221b1e;--ink:#f1e9ec;--muted:#a8999f;--line:#3a2f34;--wine:#e07a98;--wine-soft:#3b2029;--ok:#8fd19e;--ok-soft:#1e3324;--warn:#e0b45a}}
+/* Proposta A, "Enoteca": elenco a righe come uno scaffale; ogni prezzo è un cartellino appeso. Filtri in colonna fissa a sinistra. */
+:root{
+  --paper:#ECEAE3; --card:#FBFAF7; --ink:#22251A; --muted:#6B6C5C; --line:#DCD9CD; --accent:#3E5A27; --accent-soft:#E5ECDC; --tag:#F0D27C; --tag-ink:#4A3800; --ok:#3E5A27; --ok-soft:#E5ECDC; --warn:#8A5A00;
+  --t-rosso:#7E1530; --t-bianco:#D6BF72; --t-rosato:#E79DA6; --t-bollicine:#CDBB7E; --t-dolce:#C88A2D; --t-fortificato:#6B3420; --t-altro:#9A8C92;
+  --display:"Fraunces",Georgia,"Times New Roman",serif; --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-h1{font-size:20px;margin:0;color:var(--wine);letter-spacing:.5px}
-nav button{background:none;border:0;padding:6px 10px;font:inherit;color:var(--muted);cursor:pointer;border-radius:8px}
-nav button.on{background:var(--wine-soft);color:var(--wine);font-weight:600}
-.meta{margin-left:auto;color:var(--muted);font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:16px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
-.filters input,.filters select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
-.filters .q{grid-column:1/-1}
-.count{color:var(--muted);font-size:13px;margin:4px 0 10px}
-.wine{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:56px 1fr auto;gap:12px}
-.wine img{width:56px;height:80px;object-fit:contain}
-.wine h3{margin:0 0 2px;font-size:16px}
-.tags{color:var(--muted);font-size:13px}
-.rating{font-weight:700;color:var(--wine);white-space:nowrap;text-align:right}
-.rating small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-.badge{display:inline-block;background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-right:6px}
-.price{font-size:15px;margin-top:6px}
-.price s{color:var(--muted);margin-left:6px}
-details{grid-column:1/-1}
-summary{cursor:pointer;color:var(--wine);font-size:13px}
-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
-th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n,th.n{text-align:right;white-space:nowrap}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;padding-block:14px;flex-wrap:wrap}
+.brand{font:italic 600 28px/1 var(--display);color:var(--accent);letter-spacing:-.5px;margin:0}
+.brand small{font:500 11px/1 var(--body);font-style:normal;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-left:10px;vertical-align:middle}
+nav{display:flex;gap:4px}
+nav button{font:500 14px var(--body);color:var(--muted);background:none;border:0;padding:8px 12px;cursor:pointer;border-radius:999px}
+nav button.on{color:var(--ink);background:var(--card);box-shadow:0 0 0 1px var(--line)}
+nav button b{font:600 11px var(--mono);color:var(--paper);background:var(--accent);border-radius:999px;padding:1px 6px;margin-left:4px}
+.meta{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+
+.sample{font-size:12px;color:var(--muted);padding-block:10px 0}
+.sample span{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:2px 6px;margin-right:8px}
+
+.lede{display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-block:28px 18px}
+.lede h2{font:400 clamp(28px,4vw,40px)/1.05 var(--display);letter-spacing:-.8px;margin:0;text-wrap:balance;max-width:20ch}
+.lede h2 em{color:var(--accent)}
+.lede p{margin:6px 0 0;color:var(--muted);max-width:56ch}
+.lede .mini{min-width:260px;flex:0 1 320px}
+
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:32px;padding-block:20px 60px}
+aside{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:22px;max-height:calc(100vh - 100px);overflow:auto;padding-right:4px}
+.fgroup{display:flex;flex-direction:column;gap:8px}
+.flabel{display:flex;justify-content:space-between;align-items:baseline;font:600 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.flabel output{font:500 13px var(--mono);letter-spacing:0;text-transform:none;color:var(--ink)}
+input[type=search],select,input[type=number]{width:100%;font:14px var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+input[type=number]{font-family:var(--mono);padding:7px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:500 13px var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chips button i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chips button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.selects{display:grid;gap:8px}
+.reset{font:500 13px var(--body);color:var(--accent);background:none;border:1px dashed var(--line);border-radius:8px;padding:8px;cursor:pointer}
+
+/* slider doppio */
+.dual{position:relative;height:30px}
+.dual .track{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:var(--line);border-radius:3px}
+.dual .fill{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.dual input[type=range]{position:absolute;inset:0;width:100%;height:30px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-runnable-track{background:none}
+.dual input::-moz-range-track{background:none}
+.dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.2);cursor:grab}
+.dual input::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--accent);cursor:grab}
+.hist{display:flex;align-items:end;gap:2px;height:38px;margin-bottom:-8px}
+.hist i{flex:1;background:var(--accent);opacity:.55;border-radius:2px 2px 0 0;transition:opacity .15s}
+.hist i.off{opacity:.12}
+.nums{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;font:12px var(--mono);color:var(--muted)}
+.single{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;margin:0}
+.single::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--line) var(--p,0%),var(--accent) var(--p,0%))}
+.single::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--line) var(--p,0%),var(--accent) var(--p,0%))}
+.single::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.2)}
+.single::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--accent)}
+.scale{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted);margin-top:-4px}
+
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.bar .count{font:13px var(--mono);color:var(--muted)}
+.bar select{width:auto}
+
+/* riga vino */
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.wine{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:20px;padding:20px 4px;border-bottom:1px solid var(--line);align-items:start}
+.bottle{width:40px;height:120px}
+.bottle.small{height:96px;margin-top:24px}
+.bottle .glass{fill:var(--c)}
+.bottle .foil{fill:var(--ink);opacity:.75}
+.bottle .label{fill:#F4EEE6;opacity:.92}
+.t-rosso{--c:var(--t-rosso)}.t-bianco{--c:var(--t-bianco)}.t-rosato{--c:var(--t-rosato)}.t-bollicine{--c:var(--t-bollicine)}.t-dolce{--c:var(--t-dolce)}.t-fortificato{--c:var(--t-fortificato)}.t-altro{--c:var(--t-altro)}
+.bottle-img{width:44px;height:120px;object-fit:contain}
+.info{min-width:0}
+.kicker{font:600 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.info h3{font:500 21px/1.2 var(--display);letter-spacing:-.3px;margin:4px 0 6px;text-wrap:balance}
+.info h3 .v{color:var(--muted);font-weight:400}
+.meta2{font-size:13px;color:var(--muted)}
+.score{display:inline-flex;align-items:baseline;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
+.score b{font:600 15px var(--mono);color:var(--ink)}
+.score .stars{color:var(--accent);letter-spacing:1px}
+.score{flex-wrap:wrap}
+.crit{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:6px}
+.cb{display:inline-flex;align-items:baseline;gap:5px;font:600 13px var(--mono);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card)}
+.cb em{font:600 10px var(--body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.where{font-size:13px;margin-top:6px}
+.where b{font-weight:600}
+details{margin-top:10px}
+summary{cursor:pointer;font:500 13px var(--body);color:var(--accent);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ "}
+details[open] summary::before{content:"− "}
+
+/* il cartellino */
+.tag{position:relative;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:6px 6px 6px 6px;padding:14px 16px 12px 26px;text-align:right;font-variant-numeric:tabular-nums}
+.tag::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.tag .p{font:600 26px/1 var(--mono);letter-spacing:-1px}
+.tag s{display:block;font:13px var(--mono);color:var(--muted);margin-top:2px}
+.tag .off{position:absolute;top:-10px;left:-8px;font:600 12px var(--mono);background:var(--tag);color:var(--tag-ink);padding:3px 7px;border-radius:3px;transform:rotate(-4deg)}
+.tag .ship{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted)}
+.tag .ship b{font:600 13px var(--mono);color:var(--ink)}
+
+.tablewrap{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td s{display:block;color:var(--muted)}
+td small{display:block;color:var(--muted)}
 tr.best td{background:var(--ok-soft)}
-a{color:var(--wine)}
-.est{color:var(--warn);font-size:11px}
-.empty{color:var(--muted);padding:30px;text-align:center}
-#login{max-width:340px;margin:18vh auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:center}
-#login input{width:100%;padding:10px;margin:12px 0;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
-#login button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--wine);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-#err{color:#c0392b;font-size:13px;min-height:18px}
-.stores td{font-size:13px}
-@media (max-width:600px){.wine{grid-template-columns:44px 1fr}.wine img{width:44px;height:64px}.rating{grid-column:2;text-align:left}}
+tr.na td{opacity:.55}
+.pill{font:600 11px var(--mono);background:var(--tag);color:var(--tag-ink);padding:1px 5px;border-radius:3px}
+.est{font-size:11px;color:var(--warn)}
+.empty{padding:48px 16px;text-align:center;color:var(--muted);font-family:var(--display);font-size:20px;font-style:italic}
+
+.stores-tab{padding-block:28px 60px}
+.stores-tab table{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stores-tab td,.stores-tab th{padding:12px}
+
+@media (max-width:860px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;max-height:none;overflow:visible;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card)}
+  .meta{display:none}
+}
+@media (max-width:560px){
+  .wine{grid-template-columns:32px minmax(0,1fr);gap:14px}
+  .bottle{width:30px;height:90px}
+  .tag{grid-column:2;text-align:left;min-width:0}
+  header .wrap{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* accesso */
+#login{max-width:360px;margin:16vh auto 0;padding:32px 28px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:center}
+#login .brand{font-size:40px;display:block;margin-bottom:6px}
+#login p{color:var(--muted);margin:0 0 18px}
+#login input[type=password]{width:100%;font:15px var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+#login .check{justify-content:center;margin:12px 0 4px;font-size:13px;color:var(--muted)}
+#login button{width:100%;font:600 15px var(--body);color:var(--paper);background:var(--accent);border:0;border-radius:8px;padding:11px;cursor:pointer;margin-top:8px}
+#err{color:var(--accent);font-size:13px;min-height:20px}
+.status-ok{color:var(--ok)}
 </style>
 </head>
 <body>
 <div id="login">
-  <h1>Bacco</h1>
-  <p class="tags">Inserisci la password per aprire il portale.</p>
-  <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
-  <label class="tags"><input id="remember" type="checkbox" style="width:auto;margin:0 4px 0 0">Ricordami su questo dispositivo</label>
+  <span class="brand">Bacco</span>
+  <p>Inserisci la password per aprire il portale.</p>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+  <label class="check"><input id="remember" type="checkbox">Ricordami su questo dispositivo</label>
   <div id="err"></div>
   <button id="go">Apri</button>
 </div>
 <div id="app" hidden>
-<header>
-  <h1>Bacco</h1>
-  <nav><button data-tab="offers" class="on">Offerte</button><button data-tab="search">Cerca</button><button data-tab="stores">Negozi</button></nav>
-  <span class="meta" id="meta"></span>
-</header>
+<header><div class="wrap">
+  <h1 class="brand">Bacco<small>enoteca</small></h1>
+  <nav><button data-tab="offers" class="on">Offerte <b data-noffers></b></button><button data-tab="search">Cerca</button><button data-tab="stores">Negozi</button></nav>
+  <span class="meta">aggiornato <span data-updated></span></span>
+</div></header>
+
 <main>
-  <section id="tab-offers">
-    <p class="count">Bottiglie con punteggio Vivino di almeno <b id="minr"></b> in offerta oggi. Il costo per bottiglia include la spedizione per un ordine di <b class="nb"></b> bottiglie.</p>
-    <div id="offers"></div>
-  </section>
-  <section id="tab-search" hidden>
-    <div class="filters">
-      <input class="q" id="q" placeholder="Cerca per nome, produttore, denominazione…">
-      <select id="f-type"><option value="">Tutte le tipologie</option></select>
-      <select id="f-grape"><option value="">Tutti i vitigni</option></select>
-      <select id="f-region"><option value="">Tutte le regioni</option></select>
-      <select id="f-country"><option value="">Tutte le nazioni</option></select>
-      <select id="f-format"><option value="">Tutti i formati</option></select>
-      <select id="f-store"><option value="">Tutti i negozi</option></select>
-      <select id="f-rating"><option value="">Qualsiasi punteggio</option><option>4.5</option><option>4.3</option><option>4.0</option><option>3.8</option></select>
-      <select id="f-sort"><option value="rating">Ordina: punteggio</option><option value="price">Ordina: prezzo</option><option value="discount">Ordina: sconto</option><option value="multi">Ordina: più negozi</option></select>
-      <label class="tags" style="align-self:center"><input type="checkbox" id="f-offer"> solo offerte</label>
-      <label class="tags" style="align-self:center"><input type="checkbox" id="f-multi"> su più negozi</label>
+<section id="tab-offers" class="wrap">
+  <div class="lede">
+    <div>
+      <h2>Le offerte di oggi, <em>da ★ <span data-minr></span> in su</em></h2>
+      <p>Prezzo barrato o almeno −15%. Il costo a bottiglia include la spedizione a <span data-cap></span> per <span data-nb></span> bottiglie.</p>
     </div>
-    <div class="count" id="count"></div>
-    <div id="results"></div>
-  </section>
-  <section id="tab-stores" hidden>
-    <table class="stores"><thead><tr><th>Negozio</th><th class="n">Bottiglie lette</th><th class="n">Spedizione</th><th class="n">Gratis da</th><th>Note</th></tr></thead><tbody id="stores"></tbody></table>
-  </section>
+    <div class="mini fgroup">
+      <div class="flabel">Prezzo <output><span data-opmin></span> – <span data-opmax></span></output></div>
+      <div class="dual" id="oprice"><div class="track"><div class="fill" data-fill></div></div><input type="range" id="o-lo" data-lo aria-label="Prezzo minimo offerte"><input type="range" id="o-hi" data-hi aria-label="Prezzo massimo offerte"></div>
+    </div>
+  </div>
+  <div class="bar"><span class="count"><span data-offers-count></span> bottiglie in offerta</span></div>
+  <div class="list" id="offers"></div>
+  <div style="height:60px"></div>
+</section>
+
+<section id="tab-search" class="wrap" hidden>
+  <div class="layout">
+    <aside>
+      <input type="search" id="q" placeholder="Nome, produttore, vitigno…" aria-label="Cerca">
+      <div class="fgroup">
+        <div class="flabel">Tipologia</div>
+        <input type="hidden" id="f-type" value="">
+        <div class="chips">
+          <button data-type="rosso" style="--c:var(--t-rosso)"><i></i>Rosso</button>
+          <button data-type="bianco" style="--c:var(--t-bianco)"><i></i>Bianco</button>
+          <button data-type="rosato" style="--c:var(--t-rosato)"><i></i>Rosato</button>
+          <button data-type="bollicine" style="--c:var(--t-bollicine)"><i></i>Bollicine</button>
+          <button data-type="dolce" style="--c:var(--t-dolce)"><i></i>Dolce</button>
+          <button data-type="fortificato" style="--c:var(--t-fortificato)"><i></i>Fortificato</button>
+        </div>
+      </div>
+      <div class="fgroup" id="price">
+        <div class="flabel">Prezzo a bottiglia <output><span data-pmin></span> – <span data-pmax></span></output></div>
+        <div class="hist" id="p-hist" aria-hidden="true"></div>
+        <div class="dual"><div class="track"><div class="fill" data-fill></div></div><input type="range" id="p-lo" data-lo aria-label="Prezzo minimo"><input type="range" id="p-hi" data-hi aria-label="Prezzo massimo"></div>
+        <div class="nums"><input type="number" id="p-min-n" data-nlo aria-label="Prezzo minimo in euro"><span>a</span><input type="number" id="p-max-n" data-nhi aria-label="Prezzo massimo in euro"></div>
+        <label class="check"><input type="checkbox" id="f-ship"><span>Conta la spedizione (<span data-nb></span> bt)</span></label>
+      </div>
+      <div class="fgroup">
+        <div class="flabel">Punteggio Vivino minimo <output data-rmin>qualsiasi</output></div>
+        <input type="range" class="single" id="r-min" min="3.5" max="4.8" step="0.1" value="3.5" aria-label="Punteggio minimo">
+        <div class="scale"><span>3,5</span><span>4,0</span><span>4,5</span></div>
+      </div>
+      <div class="fgroup">
+        <div class="flabel">Sconto minimo <output data-dmin>qualsiasi</output></div>
+        <input type="range" class="single" id="d-min" min="0" max="40" step="5" value="0" aria-label="Sconto minimo">
+        <div class="scale"><span>0%</span><span>20%</span><span>40%</span></div>
+      </div>
+      <div class="selects">
+        <select id="f-grape"><option value="">Tutti i vitigni</option></select>
+        <select id="f-region"><option value="">Tutte le regioni</option></select>
+        <select id="f-country"><option value="">Tutte le nazioni</option></select>
+        <select id="f-format"><option value="">Tutti i formati</option></select>
+        <select id="f-store"><option value="">Tutti i negozi</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="f-offer">Solo offerte</label>
+      <label class="check"><input type="checkbox" id="f-multi">Su più negozi</label>
+      <button class="reset" id="reset">Azzera i filtri</button>
+    </aside>
+    <div>
+      <div class="bar">
+        <span class="count"><span data-count></span> vini</span>
+        <select id="f-sort" aria-label="Ordina"><option value="rating">Punteggio più alto</option><option value="price">Prezzo crescente</option><option value="price-desc">Prezzo decrescente</option><option value="discount">Sconto maggiore</option><option value="multi">Più negozi</option></select>
+      </div>
+      <div class="list" id="results"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-stores" class="wrap stores-tab" hidden>
+  <div class="tablewrap"><table><thead><tr><th>Negozio</th><th class="n">Bottiglie lette</th><th class="n">Spedizione</th><th class="n">Gratis da</th><th>Note</th></tr></thead><tbody id="stores"></tbody></table></div>
+</section>
 </main>
+
 </div>
 <script>
-const BLOB = /*__BLOB__*/null;
-const TYPES = {rosso:"Rosso",bianco:"Bianco",rosato:"Rosato",bollicine:"Bollicine",dolce:"Dolce",fortificato:"Fortificato"};
-const $ = s => document.querySelector(s);
-const eur = v => v == null ? "–" : v.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-let DATA, offerIds;
+/* Bacco: logica comune alle tre proposte (filtri, slider prezzo, ordinamento).
+   Ogni proposta definisce solo l'aspetto: window.BaccoView = {card(w, highlight), storeRow(s)}. */
+(function () {
+  let DATA, offerIds;
+  const TYPES = {rosso:"Rosso",bianco:"Bianco",rosato:"Rosato",bollicine:"Bollicine",dolce:"Dolce",fortificato:"Fortificato"};
+  const $ = s => document.querySelector(s);
+  const eur = v => v == null ? "–" : v.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+  const eur0 = v => v.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+  /* Prezzo usato dai filtri: prezzo a bottiglia, oppure costo a bottiglia con spedizione su 6 bt. */
+  const unitPrice = (w, withShip) => {
+    const av = w.sellers.filter(s => s.available);
+    const list = av.length ? av : w.sellers;
+    return Math.min(...list.map(s => withShip ? s.order.per_bottle : s.price));
+  };
+  const maxDisc = w => Math.max(0, ...w.sellers.map(s => s.discount_pct || 0));
+
+  /* Slider a doppia maniglia su scala non lineare: più precisione sui prezzi bassi,
+     dove sta la maggior parte delle bottiglie. */
+  function DualRange(root, lo, hi, onChange) {
+    const a = root.querySelector("[data-lo]"), b = root.querySelector("[data-hi]");
+    const na = root.querySelector("[data-nlo]"), nb = root.querySelector("[data-nhi]");
+    const fill = root.querySelector("[data-fill]");
+    const STEPS = 1000, k = 0.45;
+    const toVal = t => { const v = lo + (hi - lo) * Math.pow(t / STEPS, 1 / k); return v < 30 ? Math.round(v) : v < 100 ? Math.round(v / 2) * 2 : Math.round(v / 5) * 5; };
+    const toPos = v => Math.round(STEPS * Math.pow(Math.max(0, Math.min(1, (v - lo) / (hi - lo))), k));
+    [a, b].forEach(el => { el.min = 0; el.max = STEPS; el.step = 1; });
+    a.value = 0; b.value = STEPS;
+    const state = {min: lo, max: hi};
+    const paint = () => {
+      const pa = a.value / STEPS * 100, pb = b.value / STEPS * 100;
+      if (fill) { fill.style.left = pa + "%"; fill.style.right = (100 - pb) + "%"; }
+      root.style.setProperty("--lo", pa + "%"); root.style.setProperty("--hi", pb + "%");
+    };
+    const fromSliders = (src) => {
+      if (+a.value > +b.value - 10) { if (src === a) a.value = +b.value - 10; else b.value = +a.value + 10; }
+      state.min = +a.value <= 0 ? lo : toVal(+a.value);
+      state.max = +b.value >= STEPS ? hi : toVal(+b.value);
+      if (na) na.value = Math.floor(state.min); if (nb) nb.value = Math.ceil(state.max);
+      paint(); onChange(state);
+    };
+    a.addEventListener("input", () => fromSliders(a));
+    b.addEventListener("input", () => fromSliders(b));
+    const fromNumbers = () => {
+      let mn = parseFloat(na.value), mx = parseFloat(nb.value);
+      if (isNaN(mn)) mn = lo; if (isNaN(mx)) mx = hi;
+      mn = Math.max(lo, Math.min(mn, hi)); mx = Math.max(mn, Math.min(mx, hi));
+      state.min = mn; state.max = mx; a.value = toPos(mn); b.value = toPos(mx); paint(); onChange(state);
+    };
+    if (na) { na.min = lo; na.max = hi; na.value = Math.floor(lo); na.addEventListener("change", fromNumbers); }
+    if (nb) { nb.min = lo; nb.max = hi; nb.value = Math.ceil(hi); nb.addEventListener("change", fromNumbers); }
+    paint();
+    return {
+      state, toPos, STEPS,
+      reset() { a.value = 0; b.value = STEPS; fromSliders(null); },
+      setBounds(nlo, nhi) { lo = nlo; hi = nhi; this.reset(); if (na) { na.min = lo; na.max = hi; } if (nb) { nb.min = lo; nb.max = hi; } },
+      get lo() { return lo; }, get hi() { return hi; }
+    };
+  }
+
+  /* Istogramma dei prezzi sotto lo slider: le barre fuori dall'intervallo si spengono. */
+  function histogram(el, values, range) {
+    if (!el) return;
+    const N = el.dataset.bins ? +el.dataset.bins : 28;
+    const bins = new Array(N).fill(0);
+    values.forEach(v => { const t = range.toPos(v) / range.STEPS; bins[Math.min(N - 1, Math.floor(t * N))]++; });
+    const top = Math.max(1, ...bins);
+    el.innerHTML = bins.map((c, i) => `<i style="height:${c ? 12 + 88 * c / top : 0}%" data-i="${i}"></i>`).join("");
+    el._n = N;
+  }
+  function paintHistogram(el, range) {
+    if (!el) return;
+    const loT = range.toPos(range.state.min) / range.STEPS, hiT = range.toPos(range.state.max) / range.STEPS;
+    el.querySelectorAll("i").forEach(b => { const c = (+b.dataset.i + 0.5) / el._n; b.classList.toggle("off", c < loT || c > hiT); });
+  }
+
+  function fillSelect(id, values, label) {
+    const el = $(id); if (!el) return;
+    [...new Set(values.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), "it"))
+      .forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = label ? label(v) : v; el.appendChild(o); });
+  }
+
+  function start(data) {
+    DATA = data; offerIds = new Set(DATA.offers.map(o => o.wine_id));
+    const V = window.BaccoView, W = DATA.wines;
+    const set = (sel, txt) => document.querySelectorAll(sel).forEach(e => e.textContent = txt);
+    set("[data-updated]", new Date(DATA.generated).toLocaleString("it-IT", {dateStyle: "medium", timeStyle: "short"}));
+    set("[data-nwines]", W.length.toLocaleString("it-IT"));
+    set("[data-minr]", DATA.settings.min_rating.toString().replace(".", ","));
+    set("[data-nb]", DATA.settings.bottles_per_order);
+    set("[data-cap]", DATA.settings.cap);
+
+    const offers = W.filter(w => offerIds.has(w.id)).sort((x, y) => (y.rating - x.rating) || (x.min_price - y.min_price));
+    set("[data-noffers]", offers.length);
+    const offersEl = $("#offers");
+    const renderOffers = () => {
+      const ship = $("#f-ship") && $("#f-ship").checked;
+      const r = offerRange ? offerRange.state : null;
+      const list = r ? offers.filter(w => { const p = unitPrice(w, ship); return p >= r.min && p <= r.max; }) : offers;
+      set("[data-offers-count]", list.length);
+      offersEl.innerHTML = list.length ? list.map(w => V.card(w, true)).join("") : V.empty("Nessuna offerta in questa fascia di prezzo.");
+    };
+
+    fillSelect("#f-grape", W.flatMap(w => w.grapes));
+    fillSelect("#f-region", W.map(w => w.region));
+    fillSelect("#f-country", W.map(w => w.country));
+    const fm = {}; W.forEach(w => fm[w.format_ml] = w.format);
+    Object.keys(fm).map(Number).sort((x, y) => x - y).forEach(ml => { const o = document.createElement("option"); o.value = ml; o.textContent = fm[ml]; $("#f-format").appendChild(o); });
+    Object.entries(DATA.stores).forEach(([k, s]) => { const o = document.createElement("option"); o.value = k; o.textContent = s.name; $("#f-store").appendChild(o); });
+    if ($("#stores")) $("#stores").innerHTML = Object.values(DATA.stores).map(V.storeRow).join("");
+
+    /* chip delle tipologie (se la proposta le usa) */
+    document.querySelectorAll("[data-type]").forEach(ch => ch.addEventListener("click", () => {
+      const v = ch.dataset.type, inp = $("#f-type");
+      inp.value = inp.value === v ? "" : v;
+      document.querySelectorAll("[data-type]").forEach(c => c.classList.toggle("on", c.dataset.type === inp.value));
+      search();
+    }));
+
+    const bounds = ship => { const ps = W.map(w => unitPrice(w, ship)); return [Math.floor(Math.min(...ps)), Math.ceil(Math.max(...ps))]; };
+    let [lo, hi] = bounds(false);
+    const priceRoot = $("#price"), hist = $("#p-hist");
+    const range = DualRange(priceRoot, lo, hi, st => {
+      set("[data-pmin]", eur0(st.min)); set("[data-pmax]", st.max >= range.hi ? eur0(st.max) + "+" : eur0(st.max));
+      paintHistogram(hist, range); search();
+    });
+    histogram(hist, W.map(w => unitPrice(w, false)), range);
+
+    /* slider prezzo anche nella sezione Offerte (se presente) */
+    let offerRange = null;
+    const oRoot = $("#oprice");
+    if (oRoot && !offers.length) oRoot.closest(".mini").hidden = true;
+    if (oRoot && offers.length) {
+      const ob = (() => { const ps = offers.map(w => unitPrice(w, false)); return [Math.floor(Math.min(...ps)), Math.ceil(Math.max(...ps))]; })();
+      offerRange = DualRange(oRoot, ob[0], ob[1], st => {
+        set("[data-opmin]", eur0(st.min)); set("[data-opmax]", eur0(st.max)); renderOffers();
+      });
+      set("[data-opmin]", eur0(ob[0])); set("[data-opmax]", eur0(ob[1]));
+    }
+
+    const rating = $("#r-min"), disc = $("#d-min");
+    const paintRange = el => { if (!el) return; const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty("--p", p + "%"); };
+    if (rating) rating.addEventListener("input", () => { set("[data-rmin]", +rating.value <= +rating.min ? "qualsiasi" : "★ " + (+rating.value).toFixed(1).replace(".", ",")); paintRange(rating); search(); });
+    if (disc) disc.addEventListener("input", () => { set("[data-dmin]", +disc.value === 0 ? "qualsiasi" : "−" + disc.value + "%"); paintRange(disc); search(); });
+    [rating, disc].forEach(paintRange);
+
+    if ($("#f-ship")) $("#f-ship").addEventListener("change", () => {
+      const ship = $("#f-ship").checked; [lo, hi] = bounds(ship);
+      range.setBounds(lo, hi); histogram(hist, W.map(w => unitPrice(w, ship)), range); paintHistogram(hist, range);
+      set("[data-pmin]", eur0(lo)); set("[data-pmax]", eur0(hi) + "+"); renderOffers(); search();
+    });
+    set("[data-pmin]", eur0(lo)); set("[data-pmax]", eur0(hi) + "+");
+
+    document.querySelectorAll("#q,#f-grape,#f-region,#f-country,#f-format,#f-store,#f-sort,#f-offer,#f-multi")
+      .forEach(el => el && el.addEventListener("input", search));
+    const reset = $("#reset");
+    if (reset) reset.addEventListener("click", () => {
+      document.querySelectorAll("#q").forEach(e => e.value = "");
+      ["#f-grape","#f-region","#f-country","#f-format","#f-store","#f-type"].forEach(s => $(s) && ($(s).value = ""));
+      ["#f-offer","#f-multi"].forEach(s => $(s) && ($(s).checked = false));
+      document.querySelectorAll("[data-type]").forEach(c => c.classList.toggle("on", c.dataset.type === ""));
+      if (rating) { rating.value = rating.min; rating.dispatchEvent(new Event("input")); }
+      if (disc) { disc.value = 0; disc.dispatchEvent(new Event("input")); }
+      range.reset();
+    });
+
+    function search() {
+      const q = ($("#q").value || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const f = id => ($(id) ? $(id).value : "");
+      const minr = rating ? +rating.value : 0, mind = disc ? +disc.value : 0;
+      const ship = $("#f-ship") && $("#f-ship").checked;
+      const pr = range.state;
+      let res = W.filter(w => {
+        const p = unitPrice(w, ship);
+        return (!f("#f-type") || w.type === f("#f-type")) && (!f("#f-grape") || w.grapes.includes(f("#f-grape"))) &&
+          (!f("#f-region") || w.region === f("#f-region")) && (!f("#f-country") || w.country === f("#f-country")) &&
+          (!f("#f-format") || w.format_ml == f("#f-format")) && (!f("#f-store") || w.sellers.some(s => s.store === f("#f-store"))) &&
+          (!rating || minr <= +rating.min || (w.rating || 0) >= minr) && (!mind || maxDisc(w) >= mind) &&
+          p >= pr.min && (pr.max >= range.hi || p <= pr.max) &&
+          (!$("#f-offer") || !$("#f-offer").checked || w.sellers.some(s => s.offer)) &&
+          (!$("#f-multi") || !$("#f-multi").checked || w.sellers.length > 1) &&
+          (!q.length || q.every(t => `${w.name} ${w.producer || ""} ${w.region || ""} ${w.grapes.join(" ")}`.toLowerCase().includes(t)));
+      });
+      const sort = f("#f-sort");
+      res.sort(sort === "price" ? (x, y) => unitPrice(x, ship) - unitPrice(y, ship) : sort === "price-desc" ? (x, y) => unitPrice(y, ship) - unitPrice(x, ship)
+        : sort === "discount" ? (x, y) => maxDisc(y) - maxDisc(x) : sort === "multi" ? (x, y) => y.sellers.length - x.sellers.length
+        : (x, y) => (y.rating || 0) - (x.rating || 0));
+      set("[data-count]", res.length.toLocaleString("it-IT"));
+      $("#results").innerHTML = res.slice(0, 200).map(w => V.card(w, false)).join("") || V.empty("Nessun vino con questi filtri. Prova ad allargare la fascia di prezzo.");
+    }
+
+    /* schede */
+    const tabs = document.querySelectorAll("[data-tab]");
+    tabs.forEach(b => b.addEventListener("click", () => {
+      tabs.forEach(x => x.classList.toggle("on", x.dataset.tab === b.dataset.tab));
+      ["offers", "search", "stores"].forEach(t => { const s = $("#tab-" + t); if (s) s.hidden = t !== b.dataset.tab; });
+    }));
+
+    renderOffers(); search();
+  }
+
+  /* Sagoma di bottiglia colorata per tipologia, usata quando il negozio non fornisce la foto. */
+  function bottle(w) {
+    if (w.image) return `<img class="bottle-img" loading="lazy" src="${esc(w.image)}" alt="">`;
+    const sp = w.type === "bollicine", small = w.format_ml && w.format_ml < 750, big = w.format_ml >= 1500;
+    const body = sp
+      ? "M15 4h10v20c0 6 9 12 9 24v66a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V48c0-12 9-18 9-24z"
+      : "M16 4h8v26c0 4 10 8 10 18v66a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V48c0-10 10-14 10-18z";
+    return `<svg class="bottle t-${esc(w.type || "altro")}${small ? " small" : ""}${big ? " big" : ""}" viewBox="0 0 40 120" aria-hidden="true">
+      <path class="glass" d="${body}"/><rect class="foil" x="${sp ? 14 : 15.5}" y="3" width="${sp ? 12 : 9}" height="${sp ? 16 : 11}" rx="1.5"/>
+      <rect class="label" x="9" y="66" width="22" height="26" rx="1.5"/></svg>`;
+  }
+
+  /* Tabella di confronto prezzi (stessa struttura del portale attuale). */
+  function sellerTable(w) {
+    const nb = DATA.settings.bottles_per_order;
+    const rows = w.sellers.map((s, i) => `<tr class="${i === 0 ? "best" : ""}${s.available ? "" : " na"}">
+      <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.store_name)}</a>${s.available ? "" : ' <span class="est">non disponibile</span>'}${s.offer ? ` <span class="pill">${esc(s.offer)}</span>` : ""}</td>
+      <td class="n">${eur(s.price)}${s.list_price ? `<s>${eur(s.list_price)}</s>` : ""}</td>
+      <td class="n">${s.order.shipping ? eur(s.order.shipping) : "gratis"}${s.order.shipping_verified ? "" : ' <span class="est" title="' + esc(s.shipping_note || "stima") + '">stima</span>'}</td>
+      <td class="n"><b>${eur(s.order.total)}</b><small>${eur(s.order.per_bottle)}/bt</small></td>
+      <td class="n">${eur(s.single.total)}</td></tr>`).join("");
+    return `<div class="tablewrap"><table class="cmp"><thead><tr><th>Negozio</th><th class="n">Prezzo</th><th class="n">Spedizione (${nb} bt)</th><th class="n">${nb} bottiglie</th><th class="n">1 bottiglia</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  const tags = w => [w.grapes.slice(0, 2).join(", "), [w.region, w.country].filter(Boolean).join(", "), w.format_ml !== 750 ? w.format : ""].filter(Boolean);
+
+  window.Bacco = {get DATA() { return DATA; }, TYPES, eur, eur0, esc, unitPrice, maxDisc, start, bottle, sellerTable, tags};
+})();
+
+</script>
+<script>
+(() => {
+  const {TYPES, eur, esc, bottle, sellerTable, tags} = Bacco;
+  const stars = r => "★".repeat(Math.round(r)) ;
+  /* punteggi della critica: Wine Spectator per primo, accanto a Vivino */
+  const CRIT = {"Wine Spectator": "WS", "James Suckling": "JS", "Robert Parker": "RP", "Gambero Rosso": "Gambero Rosso", "Bibenda": "Bibenda"};
+  const critics = w => {
+    const e = Object.entries(w.critics || {});
+    if (!e.length) return "";
+    e.sort((a, b) => (b[0] === "Wine Spectator") - (a[0] === "Wine Spectator"));
+    return `<span class="crit">${e.map(([k, v]) => `<span class="cb" title="${esc(k)}"><em>${esc(CRIT[k] || k)}</em>${esc(v)}</span>`).join("")}</span>`;
+  };
+  window.BaccoView = {
+    card(w, highlight) {
+      const best = w.sellers[0];
+      const off = w.sellers.find(s => s.offer && s.available);
+      const s = highlight && off ? off : best;
+      const disc = s.list_price ? Math.round((1 - s.price / s.list_price) * 100) : 0;
+      return `<article class="wine">
+        ${bottle(w)}
+        <div class="info">
+          <div class="kicker">${esc(TYPES[w.type] || "Vino")}${w.vintage ? " · " + w.vintage : ""}</div>
+          <h3>${esc(w.producer || "")} <span class="v">${esc(w.name.replace(w.producer || "", "").replace(String(w.vintage || ""), "").trim())}</span></h3>
+          <div class="meta2">${tags(w).map(esc).join(" · ")}</div>
+          <div class="score">${w.rating ? `<b>${w.rating.toFixed(1).replace(".", ",")}</b><span class="stars">${stars(w.rating)}</span>${w.rating_count ? w.rating_count.toLocaleString("it-IT") + " voti su " : ""}${w.vivino_url ? `<a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>` : "Vivino"}` : "senza punteggio"}${critics(w)}</div>
+          <div class="where">Su <b>${esc(s.store_name)}</b>${w.sellers.length > 1 ? ` · ${w.sellers.length} negozi, il più conveniente con spedizione è <b>${esc(best.store_name)}</b>` : ""}</div>
+          <details><summary>Confronta prezzi e spedizione</summary>${sellerTable(w)}</details>
+        </div>
+        <div class="tag">
+          ${disc >= 5 ? `<span class="off">${s.offer && !s.offer.startsWith("-") ? esc(s.offer) : "−" + disc + "%"}</span>` : ""}
+          <div class="p">${eur(s.price)}</div>${s.list_price ? `<s>${eur(s.list_price)}</s>` : ""}
+          <div class="ship">${Bacco.DATA.settings.bottles_per_order} bt con sped.<br><b>${eur(s.order.per_bottle)}</b>/bt</div>
+        </div>
+      </article>`;
+    },
+    storeRow: s => `<tr><td><b>${esc(s.name)}</b></td><td class="n">${s.count.toLocaleString("it-IT")}</td><td class="n">${s.fee != null ? eur(s.fee) : "a scaglioni"}</td><td class="n">${s.free_from != null ? eur(s.free_from) : "–"}</td><td>${s.verified ? "" : '<span class="est">stima</span> '}${esc(s.note || "")}${s.status ? ` · <span class="meta2">${esc(s.status)}</span>` : ""}</td></tr>`,
+    empty: t => `<div class="empty">${esc(t)}</div>`
+  };
+})();
+
+
+const BLOB = /*__BLOB__*/null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function decrypt(pw){
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(BLOB.salt),iterations:BLOB.iter,hash:"SHA-256"}, base, {name:"AES-GCM",length:256}, false, ["decrypt"]);
@@ -105,84 +538,17 @@ async function decrypt(pw){
   return JSON.parse(await new Response(stream).text());
 }
 async function unlock(pw, remember){
-  $("#err").textContent = "Apro…";
-  try { DATA = await decrypt(pw); } catch(e){ $("#err").textContent = "Password errata."; return; }
+  const err = document.getElementById("err");
+  err.textContent = "Apro…";
+  let data;
+  try { data = await decrypt(pw); } catch(e){ err.textContent = "Password errata."; return; }
   try { if (remember) localStorage.setItem("bacco_pw", pw); } catch(e){}
-  $("#login").hidden = true; $("#app").hidden = false; init();
+  document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
+  Bacco.start(data);
 }
-$("#go").onclick = () => unlock($("#pw").value, $("#remember").checked);
-$("#pw").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+document.getElementById("go").onclick = () => unlock(document.getElementById("pw").value, document.getElementById("remember").checked);
+document.getElementById("pw").onkeydown = e => { if (e.key === "Enter") document.getElementById("go").click(); };
 try { const s = localStorage.getItem("bacco_pw"); if (s) unlock(s, false); } catch(e){}
-
-function sellerRows(w){
-  return w.sellers.map((s,i) => `<tr class="${i===0?'best':''}">
-    <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.store_name)}</a>${s.available?'':' <span class="est">non disponibile</span>'}${s.offer?`<br><span class="badge">${esc(s.offer)}</span>`:''}</td>
-    <td class="n">${eur(s.price)}${s.list_price?`<br><s>${eur(s.list_price)}</s>`:''}</td>
-    <td class="n">${eur(s.order.shipping)}${s.order.shipping_verified?'':` <span class="est" title="${esc(s.shipping_note||'stima')}">stima</span>`}</td>
-    <td class="n"><b>${eur(s.order.total)}</b><br>${eur(s.order.per_bottle)}/bt</td>
-    <td class="n">${eur(s.single.total)}</td>
-    <td class="n">${s.order.bottles_for_free_shipping ?? '–'}</td></tr>`).join("");
-}
-function card(w, highlight){
-  const best = w.sellers[0];
-  const off = w.sellers.find(s => s.offer && s.available);
-  const show = highlight && off ? off : best;
-  const tags = [TYPES[w.type]||w.type, w.grapes.slice(0,3).join(", "), [w.region,w.country].filter(Boolean).join(", "), w.format, w.vintage].filter(Boolean).map(esc).join(" · ");
-  return `<article class="wine">
-    ${w.image?`<img loading="lazy" src="${esc(w.image)}" alt="">`:'<div></div>'}
-    <div><h3>${esc(w.name)}</h3><div class="tags">${tags}</div>
-      ${Object.keys(w.critics||{}).length?`<div class="tags">${Object.entries(w.critics).map(([k,v])=>`<b>${esc(k)}</b> ${esc(v)}`).join(" · ")}</div>`:''}
-      <div class="price">${off?`<span class="badge">${esc(off.offer)}</span>`:''}<b>${eur(show.price)}</b>${show.list_price?`<s>${eur(show.list_price)}</s>`:''} su ${esc(show.store_name)}
-      · con spedizione ${eur(show.order.per_bottle)}/bt per ${show.order.bottles} bt
-      ${w.sellers.length>1?` · <b>${w.sellers.length} negozi</b>, il più conveniente è ${esc(best.store_name)}`:''}</div></div>
-    <div class="rating">${w.rating?`★ ${w.rating.toFixed(1)}<small>${w.rating_count?w.rating_count.toLocaleString("it-IT")+" voti":""}${w.vivino_url?` · <a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>`:''}</small>`:'<small>senza punteggio</small>'}</div>
-    <details><summary>Confronta prezzi e spedizione</summary>
-      <table><thead><tr><th>Negozio</th><th class="n">Prezzo</th><th class="n">Spedizione</th><th class="n">${DATA.settings.bottles_per_order} bottiglie</th><th class="n">1 bottiglia</th><th class="n">Bt per sped. gratis</th></tr></thead><tbody>${sellerRows(w)}</tbody></table>
-    </details></article>`;
-}
-function fillSelect(id, values, label){
-  const el = $(id); [...new Set(values.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"it")).forEach(v => { const o=document.createElement("option"); o.value=v; o.textContent=label?label(v):v; el.appendChild(o); });
-}
-function init(){
-  const W = DATA.wines;
-  $("#meta").textContent = `Aggiornato ${new Date(DATA.generated).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short"})} · ${W.length.toLocaleString("it-IT")} vini`;
-  $("#minr").textContent = DATA.settings.min_rating.toString().replace(".",",");
-  document.querySelectorAll(".nb").forEach(e => e.textContent = DATA.settings.bottles_per_order);
-  offerIds = new Set(DATA.offers.map(o => o.wine_id));
-  const offers = W.filter(w => offerIds.has(w.id)).sort((a,b) => (b.rating-a.rating) || (a.min_price-b.min_price));
-  $("#offers").innerHTML = offers.length ? offers.map(w => card(w,true)).join("") : '<div class="empty">Nessuna offerta oggi sopra la soglia di punteggio.</div>';
-  fillSelect("#f-type", W.map(w=>w.type), v=>TYPES[v]||v);
-  fillSelect("#f-grape", W.flatMap(w=>w.grapes));
-  fillSelect("#f-region", W.map(w=>w.region));
-  fillSelect("#f-country", W.map(w=>w.country));
-  const fm = {}; W.forEach(w => fm[w.format_ml]=w.format);
-  Object.keys(fm).map(Number).sort((a,b)=>a-b).forEach(ml => { const o=document.createElement("option"); o.value=ml; o.textContent=fm[ml]; $("#f-format").appendChild(o); });
-  Object.entries(DATA.stores).forEach(([k,s]) => { const o=document.createElement("option"); o.value=k; o.textContent=s.name; $("#f-store").appendChild(o); });
-  $("#stores").innerHTML = Object.values(DATA.stores).map(s => `<tr><td>${esc(s.name)}</td><td class="n">${s.count.toLocaleString("it-IT")}</td><td class="n">${s.fee!=null?eur(s.fee):'a scaglioni'}</td><td class="n">${s.free_from!=null?eur(s.free_from):'–'}</td><td>${s.verified?'':'<span class="est">stima</span> '}${esc(s.note||'')}${s.status?' · '+esc(s.status):''}</td></tr>`).join("");
-  document.querySelectorAll(".filters input,.filters select").forEach(el => el.addEventListener("input", search));
-  search();
-}
-function search(){
-  const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const f = id => $(id).value;
-  const minr = parseFloat(f("#f-rating")) || 0;
-  let res = DATA.wines.filter(w =>
-    (!f("#f-type") || w.type===f("#f-type")) && (!f("#f-grape") || w.grapes.includes(f("#f-grape"))) &&
-    (!f("#f-region") || w.region===f("#f-region")) && (!f("#f-country") || w.country===f("#f-country")) &&
-    (!f("#f-format") || w.format_ml==f("#f-format")) && (!f("#f-store") || w.sellers.some(s=>s.store===f("#f-store"))) &&
-    (!minr || (w.rating||0) >= minr) && (!$("#f-offer").checked || w.sellers.some(s=>s.offer)) &&
-    (!$("#f-multi").checked || w.sellers.length > 1) &&
-    (!q.length || q.every(t => `${w.name} ${w.producer||""} ${w.region||""} ${w.grapes.join(" ")}`.toLowerCase().includes(t))));
-  const sort = f("#f-sort");
-  const disc = w => Math.max(0, ...w.sellers.map(s => s.discount_pct||0));
-  res.sort(sort==="price" ? (a,b)=>a.min_price-b.min_price : sort==="discount" ? (a,b)=>disc(b)-disc(a) : sort==="multi" ? (a,b)=>b.sellers.length-a.sellers.length : (a,b)=>(b.rating||0)-(a.rating||0));
-  $("#count").textContent = `${res.length.toLocaleString("it-IT")} risultati${res.length>200?" (mostro i primi 200)":""}`;
-  $("#results").innerHTML = res.slice(0,200).map(w => card(w,false)).join("") || '<div class="empty">Nessun vino con questi filtri.</div>';
-}
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b));
-  ["offers","search","stores"].forEach(t => $("#tab-"+t).hidden = t!==b.dataset.tab);
-});
 </script>
 </body>
 </html>
