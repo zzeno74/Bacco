@@ -189,6 +189,17 @@ def republish(args):
     publish(db, stores, {}, args)
 
 
+def sample(args):
+    """Diagnostica: per ogni negozio mostra alcuni link prodotto e se si aprono."""
+    db = DB(args.db)
+    client = Client(delay=1.0)
+    for (store,) in db.c.execute("SELECT DISTINCT store FROM products").fetchall():
+        rows = db.c.execute("SELECT url FROM products WHERE store=? ORDER BY RANDOM() LIMIT 3", (store,)).fetchall()
+        for (u,) in rows:
+            r = client.s.get(u, timeout=30, allow_redirects=True)
+            print(f"{store:12} {r.status_code} {u} -> {r.url}")
+
+
 def pack(args):
     pw = os.environ["BACCO_PASSWORD"]
     blob = encrypt_bytes(Path(args.db).read_bytes(), pw)
@@ -218,7 +229,7 @@ def demo(args):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser(prog="bacco")
-    ap.add_argument("cmd", choices=["run", "publish", "pack", "unpack", "demo"])
+    ap.add_argument("cmd", choices=["run", "publish", "sample", "pack", "unpack", "demo"])
     ap.add_argument("--mode", choices=["nightly", "weekly"], default="nightly")
     ap.add_argument("--stores")
     ap.add_argument("--db", default="data/bacco.db")
@@ -227,7 +238,7 @@ def main():
     ap.add_argument("--vivino-budget", type=int, default=300)
     ap.add_argument("--no-email", action="store_true")
     args = ap.parse_args()
-    {"run": run, "publish": republish, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
+    {"run": run, "publish": republish, "sample": sample, "pack": pack, "unpack": unpack, "demo": demo}[args.cmd](args)
 
 
 if __name__ == "__main__":

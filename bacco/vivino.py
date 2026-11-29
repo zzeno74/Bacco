@@ -66,10 +66,10 @@ def _from_match(m: dict, type_id: int) -> Product | None:
     winery = (w.get("winery") or {}).get("name")
     year = v.get("year")
     img = (v.get("image") or {}).get("location")
-    vurl = f"{BASE}/wines/{w.get('id')}" + (f"?year={year}" if year else "")
+    vurl = f"{BASE}/w/{w.get('id')}" + (f"?year={year}" if year else "")
     p = Product(
         store="vivino",
-        url=price.get("url") or vurl,
+        url=_abs(price.get("url")) or vurl,
         name=f"{winery or ''} {w.get('name') or v.get('name') or ''} {year or ''}".strip(),
         price=float(amount),
         list_price=float(price["discounted_from"]) if price.get("discounted_from") else None,
@@ -85,6 +85,16 @@ def _from_match(m: dict, type_id: int) -> Product | None:
         vivino_url=vurl,
     )
     return enrich(p)
+
+
+def _abs(u):
+    if not u:
+        return None
+    if u.startswith("//"):
+        return "https:" + u
+    if u.startswith("/"):
+        return BASE + u
+    return u if u.startswith("http") else None
 
 
 def _clean_query(p: Product) -> str:
@@ -161,7 +171,7 @@ def _walk_vintages(obj):
                 yield {"name": f"{winery} {w.get('name', '')}".strip(),
                        "rating": st.get("ratings_average") or st.get("wine_ratings_average"),
                        "count": st.get("ratings_count") or st.get("wine_ratings_count"),
-                       "url": f"{BASE}/wines/{w.get('id')}"}
+                       "url": f"{BASE}/w/{w.get('id')}"}
             stack.extend(d.values())
         elif isinstance(d, list):
             stack.extend(d)

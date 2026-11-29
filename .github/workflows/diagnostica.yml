@@ -1,0 +1,23 @@
+name: Diagnostica link
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    env:
+      BACCO_PASSWORD: ${{ secrets.BACCO_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p state
+          git fetch origin state && git show FETCH_HEAD:bacco.db.enc > state/bacco.db.enc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m bacco unpack --db data/bacco.db --enc state/bacco.db.enc
+      - run: python -m bacco sample --db data/bacco.db
