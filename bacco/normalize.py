@@ -16,8 +16,8 @@ TYPES = [  # testo senza accenti e minuscolo; l'ordine conta (la prima tipologia
     ("fortificato", r"\b(?:porto|port wine|marsala|sherry|jerez|madeira|banyuls|maury)\b"),
     ("dolce", r"\b(?:passito|vin santo|vinsanto|moscato d.asti|sauternes|barsac|tokaji?|icewine|ice wine|eiswein|dolce|dessert|recioto|late harvest|vendemmia tardiva|beerenauslese|trockenbeerenauslese|brachetto|picolit|ramandolo)\b"),
     ("rosato", r"\b(?:rosato|rose|chiaretto|cerasuolo d.abruzzo|rosado|rosa di)\b"),
-    ("bianco", r"\b(?:bianco|blanc|white|weiss|weisser|vermentino|chardonnay|sauvignon|riesling|pinot grigio|pinot gris|pinot bianco|gewurztraminer|traminer|fiano|greco|falanghina|verdicchio|soave|gavi|cortese|arneis|trebbiano|grillo|catarratto|carricante|timorasso|kerner|muller|friulano|ribolla|rebula|pecorino|passerina|chablis|sancerre|meursault|albarino|gruner|lugana|turbiana|vernaccia|erbaluce|nascetta|garganega|viognier|chenin|semillon|aligote|malvasia|nosiola|vitovska|coda di volpe|asprinio|biancolella|godello|verdejo|muscadet|vouvray|pouilly|furmint)\b"),
-    ("rosso", r"\b(?:rosso|rouge|red|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|spatburgunder|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|carignano|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|ribera del duero|bordeaux|bourgogne rouge|grenache|garnacha|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmenere|ruche|grignolino|freisa|pelaverga|lacrima|gamay|beaujolais|pauillac|margaux|pomerol|saint.emilion|chateauneuf|cotes du rhone|gigondas|cote rotie|crozes|saint joseph|cornas|vosne|nuits|gevrey|pommard|volnay|chambolle|morellino|vino nobile|valtellina|sforzato|sfursat|gattinara|ghemme|lessona|boca|bramaterra|carema|roero|cesanese|piedirosso|tintilia|bovale|nerello|perricone|corvina|ciliegiolo|mencia|pinotage|blaufrankisch|zweigelt|kadarka)\b"),
+    ("bianco", r"\b(?:bianco|blanc|white|weiss|weisser|vermentino|chardonnay|sauvignon|riesling|pinot grigio|pinot gris|pinot bianco|gewurztraminer|traminer|fiano|greco|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|catarratto|carricante|timorasso|kerner|muller|friulano|ribolla|rebula|pecorino|passerina|chablis|sancerre|meursault|albarino|gruner|lugana|turbiana|vernaccia|erbaluce|nascetta|garganega|viognier|chenin|semillon|aligote|malvasia|nosiola|vitovska|coda di volpe|asprinio|biancolella|godello|verdejo|muscadet|vouvray|pouilly|furmint)\b"),
+    ("rosso", r"\b(?:rosso|rouge|red|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|spatburgunder|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|carignano|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|ribera del duero|bordeaux|bourgogne rouge|grenache|garnacha|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmenere|ruche|grignolino|freisa|pelaverga|lacrima|gamay|beaujolais|pauillac|margaux|pomerol|saint.emilion|chateauneuf|cotes du rhone|gigondas|cote rotie|crozes|saint joseph|cornas|vosne|nuits|gevrey|pommard|volnay|chambolle|morellino|vino nobile|valtellina|sforzato|sfursat|gattinara|ghemme|lessona|boca|bramaterra|carema|roero|cesanese|piedirosso|tintilia|bovale|nerello|perricone|corvina|ciliegiolo|mencia|pinotage|blaufrankisch|zweigelt|kadarka|sassicaia|tignanello|ornellaia|solaia|guidalberto|masseto|sebino rosso|anghelu ruju)\b"),
 ]
 
 GRAPES = [
@@ -86,11 +86,11 @@ APPELLATIONS = {
 _MORE = {
     "Marche": "morro d'alba|lacrima di morro|rosso piceno|piceno|offida|falerio|castelli di jesi|matelica|serrapetrona|bianchello",
     "Abruzzo": "terre di chieti|colline teramane|colline pescaresi|trebbiano d'abruzzo|montepulciano d'abruzzo|cerasuolo d'abruzzo",
-    "Campania": "sannio|beneventano|vesuvio|lacryma christi|taburno|falerno|costa d'amalfi|ischia|cilento|aglianico del taburno|greco di tufo|fiano di avellino",
+    "Campania": "benevento|campi flegrei|sannio|beneventano|vesuvio|lacryma christi|taburno|falerno|costa d'amalfi|ischia|cilento|aglianico del taburno|greco di tufo|fiano di avellino",
     "Puglia": "gioia del colle|salice salentino|salentino|tarantino|murgia|brindisi|primitivo di manduria|nardo",
-    "Sardegna": "carignano del sulcis|sulcis|vermentino di sardegna|isola dei nuraghi|mandrolisai|vernaccia di oristano|nuragus|monica di sardegna",
+    "Sardegna": "alghero|carignano del sulcis|sulcis|vermentino di sardegna|isola dei nuraghi|mandrolisai|vernaccia di oristano|nuragus|monica di sardegna",
     "Sicilia": "terre siciliane|nero d'avola|faro|noto|menfi|cerasuolo di vittoria|eloro|contea di sclafani",
-    "Trentino-Alto Adige": "lagrein|teroldego|bozen|bolzano|terlan|terlano|tramin|termeno|caldaro|kaltern|eisacktal|valle isarco|vinschgau|santa maddalena|st. magdalener|marzemino|nosiola|vigneti delle dolomiti|dolomiti",
+    "Trentino-Alto Adige": "trento|lagrein|teroldego|bozen|bolzano|terlan|terlano|tramin|termeno|caldaro|kaltern|eisacktal|valle isarco|vinschgau|santa maddalena|st. magdalener|marzemino|nosiola|vigneti delle dolomiti|dolomiti",
     "Friuli-Venezia Giulia": "venezia giulia|friuli colli orientali|isonzo|carso|grave|ramandolo|picolit|vitovska|schioppettino|pignolo",
     "Veneto": "bardolino|custoza|recioto|colli euganei|colli berici|breganze|piave|lessini|durello|conegliano|asolo|cartizze|veronese|garganega|trevenezie|delle venezie",
     "Lombardia": "oltrepo pavese|provincia di pavia|valtenesi|sfursat|grumello|sassella|inferno|valgella|terre lariane|curtefranca|buttafuoco|sangue di giuda",
@@ -98,7 +98,7 @@ _MORE = {
     "Umbria": "torgiano|colli martani|todi|trasimeno",
     "Lazio": "cesanese|est! est!!|est est est|cerveteri|castelli romani|atina",
     "Emilia-Romagna": "albana|colli piacentini|gutturnio|colli bolognesi|pignoletto|sorbara|grasparossa|salamino|reggiano|modena|ortrugo",
-    "Piemonte": "nizza docg|alta langa|gavi di gavi|caluso|canavese|colli tortonesi|bramaterra|fara|sizzano|coste della sesia|alto piemonte|asti spumante|moscato d'asti|loazzolo|ovada|verduno|serralunga|la morra|castiglione falletto|monforte|neive|treiso|novello|diano d'alba|valli ossolane",
+    "Piemonte": "d'alba|nizza docg|alta langa|gavi di gavi|caluso|canavese|colli tortonesi|bramaterra|fara|sizzano|coste della sesia|alto piemonte|asti spumante|moscato d'asti|loazzolo|ovada|verduno|serralunga|la morra|castiglione falletto|monforte|neive|treiso|novello|diano d'alba|valli ossolane",
     "Liguria": "riviera ligure|colli di luni|rossese|dolceacqua|pigato|ormeasco",
     "Valle d'Aosta": "vallee d'aoste|valle d aosta|petite arvine|fumin|torrette|morgex",
     "Calabria": "ciro rosso|ciro bianco|ciro rosato|ciro classico|ciro doc|greco di bianco|savuto|scavigna|gaglioppo",
@@ -128,7 +128,7 @@ for _r, _c in list(APPELLATIONS.values()):
 APPELLATIONS.update({"burgundy": ("Borgogna", "Francia"), "rhone": ("Rodano", "Francia"), "loira": ("Loira", "Francia"),
                      "linguadoca": ("Linguadoca-Rossiglione", "Francia"), "mosella": ("Mosella", "Germania")})
 # "ay" e simili sono troppo corti per essere cercati da soli
-for _k in ("ciro", "cirò", "nizza", "ay", "faro", "fara", "grave", "noto", "todi", "inferno", "palette", "cassis", "graves", "novello", "matera", "atina"):
+for _k in ("alba", "ciro", "cirò", "nizza", "ay", "faro", "fara", "grave", "noto", "todi", "inferno", "palette", "cassis", "graves", "novello", "matera", "atina"):
     APPELLATIONS.pop(_k, None)
 
 COUNTRIES = {
@@ -151,7 +151,7 @@ ITALIAN_REGIONS = ["Piemonte", "Valle d'Aosta", "Lombardia", "Trentino-Alto Adig
 FORMATS = [  # (regex, ml)
     (r"\bmagnum\b|1[,.]5\s*l(?:t|itri)?\b|150\s*cl\b|1500\s*ml", 1500),
     (r"jeroboam|\b3\s*l(?:t|itri)?\b|300\s*cl\b|doppio magnum", 3000),
-    (r"\b6\s*l(?:t|itri)?\b|matusalem|imperiale", 6000),
+    (r"\b6\s*l(?:t|itri)?\b|matusalem|mathusalem|methuselah|imperiale", 6000),
     (r"\b0[,.]375\s*l|37[,.]5\s*cl|375\s*ml|mezza bottiglia|demi", 375),
     (r"\b0[,.]5\s*l(?:t)?\b|50\s*cl\b|500\s*ml", 500),
     (r"\b1\s*l(?:t|itro)?\b|100\s*cl\b", 1000),
@@ -166,15 +166,22 @@ def strip_accents(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 
+_EXPLICIT_WHITE = re.compile(r"\b(?:bianco|blanc|white|weiss|weisswein)\b")
+
+
 def detect_type(text: str) -> str | None:
     t = strip_accents(text.lower()).replace("’", "'")
     t = re.sub(r"\bbianco (?=angelo\b)", "", t)  # cantina "Bianco Angelo": non è un bianco
     t = re.sub(r"\bvinificato in bianco\b", "", t)
     t = re.sub(r"\bcabernet sauvignon\b", "cabernet", t)
-    for name, rx in TYPES:
-        if re.search(rx, t):
-            return name
-    return None
+    hits = [name for name, rx in TYPES if re.search(rx, t)]
+    if not hits:
+        return None
+    # un rosso che cita anche un'uva bianca (blend, "Malvasia Primitivo") resta rosso,
+    # a meno che il nome dica esplicitamente bianco
+    if hits[0] == "bianco" and "rosso" in hits and not _EXPLICIT_WHITE.search(t):
+        return "rosso"
+    return hits[0]
 
 
 # denominazioni che implicano il vitigno principale
@@ -359,7 +366,7 @@ def detect_critics(text: str) -> dict:
 NOT_WINE = re.compile(
     r"(?i)\b(grappa|whisk(e)?y|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|calvados|amaro|liquore|"
     r"limoncello|sambuca|vermouth|bitter|birra|beer|cidre|sidro|tonic|ginger beer|soft drink|acqua|water|"
-    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|pomorosso|passata|sugo|pelati|\d+\s?gr|mistr[aà]|anice|spritz|sangria|bag in box|zero alcol|analcolic\w*|alcohol free|dealcolizzat\w*|wine box|kit|degustazione|da [2-9] bottiglie|[2-9] bottiglie|\d\s?\+\s?\d)\b"
+    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|pomorosso|passata|sugo|pelati|\d+\s?gr|mistr[aà]|anice|spritz|sangria|bag in box|zero alcol|analcolic\w*|alcohol free|dealcolizzat\w*|wine box|kit|degustazione|da [2-9] bottiglie|[2-9] bottiglie|box|\(?\d\s?bt\)?|\d\s?\+\s?\d)\b"
 )
 
 
