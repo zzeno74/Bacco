@@ -366,7 +366,7 @@ def detect_critics(text: str) -> dict:
 NOT_WINE = re.compile(
     r"(?i)\b(grappa|whisk(e)?y|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|calvados|amaro|liquore|"
     r"limoncello|sambuca|vermouth|bitter|birra|beer|cidre|sidro|tonic|ginger beer|soft drink|acqua|water|"
-    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|passata|sugo|pelati|\d+\s?gr|mistr[aà]|anice|spritz|sangria|bag in box|zero alcol|analcolic\w*|alcohol free|dealcolizzat\w*|wine box|kit|degustazione|da [2-9] bottiglie|[2-9] bottiglie|box|\(?\d\s?bt\)?)\b"
+    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|passata|sugo|pelati|\d+\s?gr|mistr[aà]|anice|salsa|liqueur|liquor|condimento|spritz|sangria|bag in box|zero alcol|analcolic\w*|alcohol free|dealcolizzat\w*|wine box|kit|degustazione|da [2-9] bottiglie|[2-9] bottiglie|box|\(?\d\s?bt\)?)\b"
 )
 
 
