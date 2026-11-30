@@ -166,3 +166,11 @@ def test_white_and_red_mixed_names():
     assert detect_type("Giuseppe Cortese Langhe Nebbiolo 2023") == "rosso"
     assert detect_type("Marchesi di Barolo Langhe Sauvignon Bianco 2025") == "bianco"
     assert detect_type("Whitehall Lane Cabernet Sauvignon 2018") == "rosso"
+
+
+def test_shopify_tags_give_grapes():
+    from bacco.normalize import enrich
+    from bacco.models import Product
+    p = enrich(Product(store="x", url="u", name="Cottanera L'Ardenza 2021", price=1.0),
+               "Vino Rosso | Sicilia | Mondeuse | Syrah | 750ml | Un rosso dell'Etna")
+    assert p.grapes == ["Syrah"] and p.region == "Sicilia"

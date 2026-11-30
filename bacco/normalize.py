@@ -277,7 +277,7 @@ def enrich(p: Product, extra_text: str = "", free_text: str = "") -> Product:
                        or detect_type(extra_text) or detect_type(free_text))
     if not p.grapes:
         p.grapes = (detect_grapes(p.name) or detect_grapes(_field(extra_text, "vitign|uvaggio|grape"))[:4]
-                    or detect_grapes(free_text)[:2])
+                    or detect_grapes(extra_text)[:3] or detect_grapes(free_text)[:2])
     if not p.region or not p.country:
         r, c = detect_region_country(p.name)
         if not r:
