@@ -157,3 +157,12 @@ def test_grouping_does_not_chain_same_store():
           Product(store="a", url="3", name="Pallini Mistra Anice Secco Speciale", price=1.0)]
     for g in group_products(ps):
         assert len({p.store for p in g}) == len(g)
+
+
+def test_white_and_red_mixed_names():
+    from bacco.normalize import detect_type
+    assert detect_type("Malvira Roero Arneis DOCG 2025") == "bianco"
+    assert detect_type("Frescobaldi Mormoreto Toscana IGT Merlot Cabernet Franc Sauvignon") == "rosso"
+    assert detect_type("Giuseppe Cortese Langhe Nebbiolo 2023") == "rosso"
+    assert detect_type("Marchesi di Barolo Langhe Sauvignon Bianco 2025") == "bianco"
+    assert detect_type("Whitehall Lane Cabernet Sauvignon 2018") == "rosso"
