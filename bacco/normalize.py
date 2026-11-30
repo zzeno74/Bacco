@@ -13,11 +13,11 @@ from .models import Product
 
 TYPES = [
     ("bollicine", r"spumante|champagne|franciacorta|prosecco|cava\b|cr[eé]mant|metodo classico|brut|pas dos[eé]|extra dry|sparkling|trentodoc|frizzante|lambrusco|sekt"),
-    ("dolce", r"passito|vin santo|moscato d.asti|sauternes|tokaj|icewine|eiswein|dolce|dessert|recioto|late harvest|vendemmia tardiva"),
+    ("dolce", r"passito|vin santo|moscato d.asti|sauternes|tokaj|icewine|eiswein|dolce\b|dessert|recioto|late harvest|vendemmia tardiva"),
     ("fortificato", r"porto\b|port wine|marsala|sherry|jerez|madeira|banyuls"),
     ("rosato", r"rosato|ros[eé]\b|chiaretto|cerasuolo d.abruzzo|rosado"),
     ("bianco", r"bianco|blanc\b|white|weiss|vermentino|chardonnay|sauvignon blanc|riesling|pinot grigio|pinot gris|gew[uü]rztraminer|fiano|greco di tufo|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|timorasso|kerner|m[uü]ller|friulano|ribolla|pecorino|chablis|sancerre|albari[nñ]o|gr[uü]ner"),
-    ("rosso", r"rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re"),
+    ("rosso", r"rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re|ruch[eè]|grignolino|freisa|pelaverga"),
 ]
 
 GRAPES = [
@@ -43,6 +43,7 @@ APPELLATIONS = {
     "barolo": ("Piemonte", "Italia"), "barbaresco": ("Piemonte", "Italia"), "langhe": ("Piemonte", "Italia"),
     "roero": ("Piemonte", "Italia"), "gavi": ("Piemonte", "Italia"), "asti": ("Piemonte", "Italia"),
     "alba": ("Piemonte", "Italia"), "gattinara": ("Piemonte", "Italia"), "ghemme": ("Piemonte", "Italia"),
+    "monferrato": ("Piemonte", "Italia"), "ruche": ("Piemonte", "Italia"), "ruchè": ("Piemonte", "Italia"), "grignolino": ("Piemonte", "Italia"), "freisa": ("Piemonte", "Italia"), "pelaverga": ("Piemonte", "Italia"), "timorasso": ("Piemonte", "Italia"), "boca": ("Piemonte", "Italia"), "lessona": ("Piemonte", "Italia"), "carema": ("Piemonte", "Italia"), "dogliani": ("Piemonte", "Italia"), "erbaluce": ("Piemonte", "Italia"), "brachetto": ("Piemonte", "Italia"),
     "brunello": ("Toscana", "Italia"), "montalcino": ("Toscana", "Italia"), "chianti": ("Toscana", "Italia"),
     "bolgheri": ("Toscana", "Italia"), "montepulciano": ("Toscana", "Italia"), "maremma": ("Toscana", "Italia"),
     "toscana": ("Toscana", "Italia"), "morellino": ("Toscana", "Italia"), "vernaccia": ("Toscana", "Italia"),
@@ -157,7 +158,8 @@ def detect_grapes(text: str) -> list[str]:
 def detect_region_country(text: str) -> tuple[str | None, str | None]:
     t = text.lower()
     for r in ITALIAN_REGIONS:
-        if r.lower() in t:
+        # confini di parola: "Marchesi di Barolo" non è Marche
+        if re.search(r"\b" + re.escape(r.lower()) + r"\b", t):
             return r, "Italia"
     for k in sorted(APPELLATIONS, key=len, reverse=True):
         if re.search(r"\b" + re.escape(k) + r"\b", t):
@@ -278,3 +280,16 @@ def is_wine(p) -> bool:
     """Esclude distillati, bibite e accessori che alcuni negozi vendono insieme al vino.
     Porto, Marsala, Sherry e Madeira restano: sono vini fortificati."""
     return not NOT_WINE.search(p.name or "")
+
+
+def reclassify(p: Product) -> Product:
+    """Ricalcola tipologia e regione dal nome con le regole attuali (l'archivio conserva quelle vecchie)."""
+    t = detect_type(p.name)
+    if t:
+        p.wine_type = t
+    r, c = detect_region_country(p.name)
+    if r:
+        p.region, p.country = r, c
+    elif p.region == "Marche" and "marches" in p.name.lower():
+        p.region = None  # "Marchesi di ..." letto come Marche dalle regole vecchie
+    return p

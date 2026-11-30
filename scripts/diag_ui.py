@@ -10,7 +10,7 @@ with sync_playwright() as p:
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto("https://zzeno74.github.io/Bacco/?nocache=1", wait_until="networkidle")
         pg.fill("#pw", os.environ["BACCO_PASSWORD"]); pg.click("#go")
-        pg.wait_for_selector("[data-count]", timeout=60000); pg.wait_for_timeout(3000)
+        pg.wait_for_selector("[data-count]", state="attached", timeout=90000); pg.wait_for_timeout(3000)
         tab = pg.query_selector("[data-tab=search]")
         if tab: tab.click()
         print("viewport", vp, "errori JS", errs)

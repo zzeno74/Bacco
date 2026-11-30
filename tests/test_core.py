@@ -119,3 +119,16 @@ def test_critics_score_before_name():
     assert detect_critics("Premi: 90+ James Suckling, 90+ Rober Parker") == {"James Suckling": 90, "Robert Parker": 90}
     assert detect_critics("93 points from James Suckling; 95 Robert Parker points") == {"James Suckling": 93, "Robert Parker": 95}
     assert detect_critics("Giudizio di Tannico: 89/100 · nel 2019 James Suckling") == {}
+
+
+def test_piedmont_classification():
+    from bacco.normalize import detect_region_country, detect_type, reclassify
+    from bacco.models import Product
+    assert detect_region_country("Marchesi di Barolo Sarmassa Barolo DOCG 2015")[0] == "Piemonte"
+    assert detect_region_country("Marchesi di Gresy Barbaresco Martinenga 2021")[0] == "Piemonte"
+    assert detect_type("Pio Cesare Dolcetto d'Alba 2024") == "rosso"
+    assert detect_type("Montalbera Ruche Monferrato La Tradizione 2024") == "rosso"
+    assert detect_region_country("Montalbera Ruche Monferrato")[0] == "Piemonte"
+    assert detect_type("Vin Santo del Chianti dolce") == "dolce"
+    p = reclassify(Product(store="x", url="u", name="Marchesi Antinori Tignanello 2020", price=1.0, region="Marche", wine_type="dolce"))
+    assert p.region is None
