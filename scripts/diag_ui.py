@@ -25,6 +25,10 @@ with sync_playwright() as p:
             .replace("d_min", "document.querySelector('#d-min')").replace("p_lo", "document.querySelector('#p-lo')").replace("p_hi", "document.querySelector('#p-hi')")
             .replace("p_min_n", "document.querySelector('#p-min-n')").replace("p_max_n", "document.querySelector('#p-max-n')").replace("q.value", "document.querySelector('#q').value")
             .replace("f_offer", "document.querySelector('#f-offer')").replace("f_multi", "document.querySelector('#f-multi')").replace("f_critic", "document.querySelector('#f-critic')")))
+        pg.click("#reset"); pg.wait_for_timeout(500)
+        for q in ("rossi piemontesi", "rosso piemonte", "barolo"):
+            pg.fill("#q", q); pg.wait_for_timeout(800); print(" cerca", repr(q), pg.inner_text("[data-count]"))
+        pg.fill("#q", "")
         names = pg.eval_on_selector_all("#results h3", "e=>e.slice(0,15).map(x=>x.innerText)")
         print(" primi", names)
         b.close()

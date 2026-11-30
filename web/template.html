@@ -212,7 +212,7 @@ tr.na td{opacity:.55}
 <section id="tab-search" class="wrap" hidden>
   <div class="layout">
     <aside>
-      <input type="search" id="q" placeholder="Nome, produttore, vitigno…" aria-label="Cerca">
+      <input type="search" id="q" placeholder="Es. barolo, rossi piemontesi, nebbiolo…" aria-label="Cerca">
       <div class="fgroup">
         <div class="flabel">Tipologia</div>
         <input type="hidden" id="f-type" value="">
@@ -446,8 +446,30 @@ tr.na td{opacity:.55}
       range.reset();
     });
 
+    /* la ricerca libera capisce anche "rossi piemontesi", "bollicine francesi"... */
+    const SYN = {rossi: "rosso", rossa: "rosso", rosse: "rosso", bianchi: "bianco", bianca: "bianco", bianche: "bianco",
+      rosati: "rosato", rosé: "rosato", rose: "rosato", spumante: "bollicine", spumanti: "bollicine", bolle: "bollicine",
+      champagne: "champagne", dolci: "dolce", passiti: "dolce", passito: "dolce",
+      piemontese: "piemonte", piemontesi: "piemonte", toscano: "toscana", toscani: "toscana", toscane: "toscana",
+      veneti: "veneto", veneta: "veneto", siciliano: "sicilia", siciliani: "sicilia", sardo: "sardegna", sardi: "sardegna",
+      friulano: "friuli", friulani: "friuli", lombardi: "lombardia", lombardo: "lombardia", pugliese: "puglia", pugliesi: "puglia",
+      campani: "campania", umbri: "umbria", marchigiani: "marche", abruzzesi: "abruzzo", altoatesini: "alto adige", trentini: "trentino",
+      italiani: "italia", italiano: "italia", francesi: "francia", francese: "francia", spagnoli: "spagna", spagnolo: "spagna",
+      tedeschi: "germania", tedesco: "germania", austriaci: "austria", portoghesi: "portogallo", americani: "stati uniti", californiani: "california"};
+    const STOP = new Set(["vino", "vini", "di", "del", "della", "da", "e", "il", "la", "le", "i"]);
+    const normTok = t => SYN[t] ? " " + SYN[t] + " " : " " + t;  /* parole tradotte: intere; le altre: inizio parola */
+    const hayCache = new Map();
+    const hay = w => {
+      let h = hayCache.get(w.id);
+      if (h === undefined) {
+        h = " " + `${w.name} ${w.producer || ""} ${w.region || ""} ${w.country || ""} ${w.type || ""} ${w.grapes.join(" ")}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
+        hayCache.set(w.id, h);
+      }
+      return h;
+    };
+
     function search() {
-      const q = ($("#q").value || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const q = ($("#q").value || "").trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter(Boolean).map(normTok).filter(t => !STOP.has(t.trim()));
       const f = id => ($(id) ? $(id).value : "");
       const minr = rating ? +rating.value : 0, mind = disc ? +disc.value : 0;
       const minws = wsr && +wsr.value > +wsr.min ? +wsr.value : 0;
@@ -463,7 +485,7 @@ tr.na td{opacity:.55}
           p >= pr.min && (pr.max >= range.hi || p <= pr.max) &&
           (!$("#f-offer") || !$("#f-offer").checked || w.sellers.some(s => s.offer)) &&
           (!$("#f-multi") || !$("#f-multi").checked || w.sellers.length > 1) &&
-          (!q.length || q.every(t => `${w.name} ${w.producer || ""} ${w.region || ""} ${w.grapes.join(" ")}`.toLowerCase().includes(t)));
+          (!q.length || q.every(t => hay(w).includes(t)));
       });
       const sort = f("#f-sort");
       res.sort(sort === "price" ? (x, y) => unitPrice(x, ship) - unitPrice(y, ship) : sort === "price-desc" ? (x, y) => unitPrice(y, ship) - unitPrice(x, ship)

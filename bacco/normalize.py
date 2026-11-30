@@ -16,8 +16,8 @@ TYPES = [
     ("dolce", r"passito|vin santo|moscato d.asti|sauternes|tokaj|icewine|eiswein|dolce\b|dessert|recioto|late harvest|vendemmia tardiva"),
     ("fortificato", r"porto\b|port wine|marsala|sherry|jerez|madeira|banyuls"),
     ("rosato", r"rosato|ros[eé]\b|chiaretto|cerasuolo d.abruzzo|rosado"),
-    ("bianco", r"bianco|blanc\b|white|weiss|vermentino|chardonnay|sauvignon blanc|riesling|pinot grigio|pinot gris|gew[uü]rztraminer|fiano|greco di tufo|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|timorasso|kerner|m[uü]ller|friulano|ribolla|pecorino|chablis|sancerre|albari[nñ]o|gr[uü]ner"),
-    ("rosso", r"rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re|ruch[eè]|grignolino|freisa|pelaverga"),
+    ("bianco", r"\b(?:bianco|blanc\b|white|weiss|vermentino|chardonnay|sauvignon blanc|riesling|pinot grigio|pinot gris|gew[uü]rztraminer|fiano|greco di tufo|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|timorasso|kerner|m[uü]ller|friulano|ribolla|pecorino|chablis|sancerre|albari[nñ]o|gr[uü]ner)"),
+    ("rosso", r"\b(?:rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re|ruch[eè]|grignolino|freisa|pelaverga)"),
 ]
 
 GRAPES = [
@@ -272,7 +272,7 @@ def detect_critics(text: str) -> dict:
 NOT_WINE = re.compile(
     r"(?i)\b(grappa|whisk(e)?y|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|calvados|amaro|liquore|"
     r"limoncello|sambuca|vermouth|bitter|birra|beer|cidre|sidro|tonic|ginger beer|soft drink|acqua|water|"
-    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo)\b"
+    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|pomorosso|passata|sugo|pelati|\d+\s?gr)\b"
 )
 
 
