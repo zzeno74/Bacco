@@ -238,6 +238,12 @@ tr.na td{opacity:.55}
         <div class="scale"><span>3,5</span><span>4,0</span><span>4,5</span></div>
       </div>
       <div class="fgroup">
+        <div class="flabel">Wine Spectator minimo <output data-wsmin>qualsiasi</output></div>
+        <input type="range" class="single" id="ws-min" min="85" max="98" step="1" value="85" aria-label="Punteggio Wine Spectator minimo">
+        <div class="scale"><span>85</span><span>90</span><span>95</span></div>
+        <label class="check"><input type="checkbox" id="f-critic"><span>Solo vini con un punteggio della critica</span></label>
+      </div>
+      <div class="fgroup">
         <div class="flabel">Sconto minimo <output data-dmin>qualsiasi</output></div>
         <input type="range" class="single" id="d-min" min="0" max="40" step="5" value="0" aria-label="Sconto minimo">
         <div class="scale"><span>0%</span><span>20%</span><span>40%</span></div>
@@ -256,7 +262,7 @@ tr.na td{opacity:.55}
     <div>
       <div class="bar">
         <span class="count"><span data-count></span> vini</span>
-        <select id="f-sort" aria-label="Ordina"><option value="rating">Punteggio più alto</option><option value="price">Prezzo crescente</option><option value="price-desc">Prezzo decrescente</option><option value="discount">Sconto maggiore</option><option value="multi">Più negozi</option></select>
+        <select id="f-sort" aria-label="Ordina"><option value="rating">Punteggio più alto</option><option value="ws">Wine Spectator più alto</option><option value="price">Prezzo crescente</option><option value="price-desc">Prezzo decrescente</option><option value="discount">Sconto maggiore</option><option value="multi">Più negozi</option></select>
       </div>
       <div class="list" id="results"></div>
     </div>
@@ -411,11 +417,13 @@ tr.na td{opacity:.55}
       set("[data-opmin]", eur0(ob[0])); set("[data-opmax]", eur0(ob[1]));
     }
 
-    const rating = $("#r-min"), disc = $("#d-min");
+    const rating = $("#r-min"), disc = $("#d-min"), wsr = $("#ws-min");
+    const wsOf = w => { const v = (w.critics || {})["Wine Spectator"]; return typeof v === "number" ? v : 0; };
     const paintRange = el => { if (!el) return; const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty("--p", p + "%"); };
     if (rating) rating.addEventListener("input", () => { set("[data-rmin]", +rating.value <= +rating.min ? "qualsiasi" : "★ " + (+rating.value).toFixed(1).replace(".", ",")); paintRange(rating); search(); });
     if (disc) disc.addEventListener("input", () => { set("[data-dmin]", +disc.value === 0 ? "qualsiasi" : "−" + disc.value + "%"); paintRange(disc); search(); });
-    [rating, disc].forEach(paintRange);
+    if (wsr) wsr.addEventListener("input", () => { set("[data-wsmin]", +wsr.value <= +wsr.min ? "qualsiasi" : "WS " + wsr.value + "+"); paintRange(wsr); search(); });
+    [rating, disc, wsr].forEach(paintRange);
 
     if ($("#f-ship")) $("#f-ship").addEventListener("change", () => {
       const ship = $("#f-ship").checked; [lo, hi] = bounds(ship);
@@ -424,13 +432,14 @@ tr.na td{opacity:.55}
     });
     set("[data-pmin]", eur0(lo)); set("[data-pmax]", eur0(hi) + "+");
 
-    document.querySelectorAll("#q,#f-grape,#f-region,#f-country,#f-format,#f-store,#f-sort,#f-offer,#f-multi")
+    document.querySelectorAll("#q,#f-grape,#f-region,#f-country,#f-format,#f-store,#f-sort,#f-offer,#f-multi,#f-critic")
       .forEach(el => el && el.addEventListener("input", search));
     const reset = $("#reset");
     if (reset) reset.addEventListener("click", () => {
       document.querySelectorAll("#q").forEach(e => e.value = "");
       ["#f-grape","#f-region","#f-country","#f-format","#f-store","#f-type"].forEach(s => $(s) && ($(s).value = ""));
-      ["#f-offer","#f-multi"].forEach(s => $(s) && ($(s).checked = false));
+      ["#f-offer","#f-multi","#f-critic"].forEach(s => $(s) && ($(s).checked = false));
+      if (wsr) { wsr.value = wsr.min; wsr.dispatchEvent(new Event("input")); }
       document.querySelectorAll("[data-type]").forEach(c => c.classList.toggle("on", c.dataset.type === ""));
       if (rating) { rating.value = rating.min; rating.dispatchEvent(new Event("input")); }
       if (disc) { disc.value = 0; disc.dispatchEvent(new Event("input")); }
@@ -441,6 +450,7 @@ tr.na td{opacity:.55}
       const q = ($("#q").value || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
       const f = id => ($(id) ? $(id).value : "");
       const minr = rating ? +rating.value : 0, mind = disc ? +disc.value : 0;
+      const minws = wsr && +wsr.value > +wsr.min ? +wsr.value : 0;
       const ship = $("#f-ship") && $("#f-ship").checked;
       const pr = range.state;
       let res = W.filter(w => {
@@ -449,6 +459,7 @@ tr.na td{opacity:.55}
           (!f("#f-region") || w.region === f("#f-region")) && (!f("#f-country") || w.country === f("#f-country")) &&
           (!f("#f-format") || w.format_ml == f("#f-format")) && (!f("#f-store") || w.sellers.some(s => s.store === f("#f-store"))) &&
           (!rating || minr <= +rating.min || (w.rating || 0) >= minr) && (!mind || maxDisc(w) >= mind) &&
+          (!minws || wsOf(w) >= minws) && (!$("#f-critic") || !$("#f-critic").checked || Object.keys(w.critics || {}).length > 0) &&
           p >= pr.min && (pr.max >= range.hi || p <= pr.max) &&
           (!$("#f-offer") || !$("#f-offer").checked || w.sellers.some(s => s.offer)) &&
           (!$("#f-multi") || !$("#f-multi").checked || w.sellers.length > 1) &&
@@ -456,6 +467,7 @@ tr.na td{opacity:.55}
       });
       const sort = f("#f-sort");
       res.sort(sort === "price" ? (x, y) => unitPrice(x, ship) - unitPrice(y, ship) : sort === "price-desc" ? (x, y) => unitPrice(y, ship) - unitPrice(x, ship)
+        : sort === "ws" ? (x, y) => (wsOf(y) - wsOf(x)) || ((y.rating || 0) - (x.rating || 0))
         : sort === "discount" ? (x, y) => maxDisc(y) - maxDisc(x) : sort === "multi" ? (x, y) => y.sellers.length - x.sellers.length
         : (x, y) => (y.rating || 0) - (x.rating || 0));
       set("[data-count]", res.length.toLocaleString("it-IT"));
@@ -525,7 +537,7 @@ tr.na td{opacity:.55}
           <div class="kicker">${esc(TYPES[w.type] || "Vino")}${w.vintage ? " · " + w.vintage : ""}</div>
           <h3><a class="wl" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(w.producer || "")} <span class="v">${esc(w.name.replace(w.producer || "", "").replace(String(w.vintage || ""), "").trim())}</span></a></h3>
           <div class="meta2">${tags(w).map(esc).join(" · ")}</div>
-          <div class="score">${w.rating ? `<b>${w.rating.toFixed(1).replace(".", ",")}</b><span class="stars">${stars(w.rating)}</span>${w.rating_count ? w.rating_count.toLocaleString("it-IT") + " voti su " : ""}${w.vivino_url ? `<a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>` : "Vivino"}` : "senza punteggio"}${critics(w)}</div>
+          <div class="score">${w.rating ? `<b>${w.rating.toFixed(1).replace(".", ",")}</b><span class="stars">${stars(w.rating)}</span>${w.rating_count ? w.rating_count.toLocaleString("it-IT") + " voti su " : ""}${w.vivino_url ? `<a href="${esc(w.vivino_url)}" target="_blank" rel="noopener">Vivino</a>` : "Vivino"}` : (Object.keys(w.critics || {}).length ? "Vivino: –" : "senza punteggio")}${critics(w)}</div>
           <div class="where">Su <b>${esc(s.store_name)}</b>${w.sellers.length > 1 ? ` · ${w.sellers.length} negozi, il più conveniente con spedizione è <b>${esc(best.store_name)}</b>` : ""}</div>
           <details><summary>Confronta prezzi e spedizione</summary>${sellerTable(w)}</details>
         </div>

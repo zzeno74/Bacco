@@ -228,7 +228,7 @@ def match_key(p: Product) -> str:
 CRITICS = [  # (nome, nomi estesi senza distinzione maiuscole, sigle solo maiuscole)
     ("Wine Spectator", r"wine\s*spectator", r"WS"),
     ("James Suckling", r"james\s*suckling|suckling", r"JS"),
-    ("Robert Parker", r"robert\s*parker|wine\s*advocate|parker", r"RP|WA"),
+    ("Robert Parker", r"robert\s*parker|rober\s*parker|wine\s*advocate|parker", r"RP|WA"),
     ("Wine Enthusiast", r"wine\s*enthusiast", r"WE"),
     ("Decanter", r"decanter", r"DEC"),
     ("Antonio Galloni", r"antonio\s*galloni|galloni|vinous", r"AG"),
@@ -250,7 +250,9 @@ def detect_critics(text: str) -> dict:
         return out
     for name, long_rx, abbr_rx in CRITICS:
         pats = [re.compile(r"(?i)\b(?:" + long_rx + r")" + _SCORE),
-                re.compile(r"\b(?:" + abbr_rx + r")" + _SCORE)]
+                re.compile(r"\b(?:" + abbr_rx + r")" + _SCORE),
+                # punteggio prima del nome: "90+ James Suckling", "93 points from James Suckling", "95 Parker points"
+                re.compile(r"(?i)(?<![\d.,])(\d{2,3})\+?\s*(?:/\s*100\s*)?(?:points?|punti|pts?\.?)?\s*(?:from|da|di|by|by\s+the)?\s*(?:" + long_rx + r")\b")]
         for pat in pats:
             for m in pat.finditer(text):
                 v = float(m.group(1).replace(",", "."))

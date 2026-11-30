@@ -24,5 +24,9 @@ def demo_products() -> list[Product]:
                     price=price, list_price=lp)
         if viv:
             p.vivino_rating, p.vivino_count = viv
+        if "Tignanello" in name and store == "xtrawine":
+            p.critics = {"Wine Spectator": 94, "James Suckling": 96}
+        if "Barolo" in name and store == "tannico":
+            p.critics = {"Wine Spectator": 92}
         out.append(enrich(p))
     return out

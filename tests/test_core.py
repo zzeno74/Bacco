@@ -112,3 +112,10 @@ def test_is_wine():
 def test_sitemap_cdata():
     from bacco.adapters.sitemap import LOC
     assert LOC.findall("<loc><![CDATA[https://a.it/12-x.html]]></loc><loc> https://b.it/y </loc>") == ["https://a.it/12-x.html", "https://b.it/y"]
+
+
+def test_critics_score_before_name():
+    from bacco.normalize import detect_critics
+    assert detect_critics("Premi: 90+ James Suckling, 90+ Rober Parker") == {"James Suckling": 90, "Robert Parker": 90}
+    assert detect_critics("93 points from James Suckling; 95 Robert Parker points") == {"James Suckling": 93, "Robert Parker": 95}
+    assert detect_critics("Giudizio di Tannico: 89/100 · nel 2019 James Suckling") == {}

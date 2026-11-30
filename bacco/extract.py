@@ -158,7 +158,8 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
     # riquadri premi/punteggi della pagina (solo quelli, per non prendere i voti di altri vini consigliati)
     award_txt = " | ".join(el.get_text(" ", strip=True)[:300] for el in soup.select(
         "[class*='award'], [class*='Award'], [class*='premi'], [class*='critic'], [class*='score'], "
-        "[class*='punteggi'], [class*='riconosciment'], [class*='rating']")[:30])
+        "[class*='punteggi'], [class*='riconosciment'], [class*='rating'], [class*='badge'], "
+        "[class*='aw-'], [class*='premi'], .sr-only, [class*='sr-only']")[:60])
     for k, v in detect_critics(award_txt).items():
         p.critics.setdefault(k, v)
     return p
