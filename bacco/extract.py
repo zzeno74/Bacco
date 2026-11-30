@@ -64,6 +64,17 @@ def _is_product(d: dict) -> bool:
     return any(str(x).lower() in ("product", "productgroup") for x in types)
 
 
+_ATTR_KEYS = [("grape", r"vitign|uvaggio|grape"), ("region", r"regione|region"), ("country", r"nazione|paese|country"),
+              ("appellation", r"denominazione"), ("format", r"formato"), ("type", r"tipologia|colore"), ("vintage", r"annata")]
+
+
+def _attr_key(txt: str) -> str | None:
+    for k, rx in _ATTR_KEYS:
+        if re.match(r"(?i)\s*(?:" + rx + ")", txt):
+            return k
+    return None
+
+
 _OLD_PRICE_SEL = (
     "del, s, .old-price, .price-old, .price--old, .regular-price, .was-price, .compare-at, "
     ".price--compare, .price__compare, .original-price, .price-before, .list-price, "
@@ -78,7 +89,8 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
 
     name = price = list_price = image = brand = gtin = None
     available = True
-    extra = []
+    extra = []  # attributi strutturati ("Regione: Toscana"): affidabili
+    free = []   # descrizioni: citano spesso altri vini e zone, usate solo come ultima risorsa
 
     if prod:
         name = prod.get("name")
@@ -110,10 +122,13 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
         for prop in prod.get("additionalProperty") or []:
             if isinstance(prop, dict):
                 extra.append(f"{prop.get('name', '')}: {prop.get('value', '')}")
-        for k in ("description", "category", "countryOfOrigin"):
+        v = prod.get("countryOfOrigin")
+        if isinstance(v, str):
+            extra.append(f"Nazione: {v}")
+        for k in ("description", "category"):
             v = prod.get(k)
             if isinstance(v, str):
-                extra.append(v[:600])
+                free.append(v[:600])
 
     if not name:
         og = soup.find("meta", property="og:title")
@@ -138,7 +153,10 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
     if not name or price is None:
         return None
 
-    # tabelle di attributi ("Vitigno", "Regione", "Formato" ...) spesso presenti in pagina
+    # tabelle di attributi ("Vitigno", "Regione", "Formato" ...) spesso presenti in pagina.
+    # Vale solo la prima riga di ogni attributo: le successive sono quasi sempre schede di
+    # altri vini (correlati, "ti potrebbe piacere") più in basso nella pagina.
+    seen_keys = {_attr_key(x) for x in extra} - {None}
     for row in soup.select("tr, li, dl div, dl")[:400]:
         if row.find_parent(["nav", "header", "footer"]) or (row.name == "li" and row.find("a")):
             continue  # menu e link di navigazione: non sono attributi del prodotto
@@ -149,12 +167,16 @@ def extract_product(html: str, url: str, store: str) -> Product | None:
             r"(?i)(vitign|uvaggio|grape|regione|region|nazione|paese|country|denominazione|formato|tipologia|colore|annata)",
             txt,
         ):
+            k = _attr_key(txt)
+            if k in seen_keys:
+                continue
+            seen_keys.add(k)
             extra.append(txt)
 
     name = re.split(r"\s+[|–]\s+", name.strip())[0]  # toglie " | Nome negozio" dal titolo
     p = Product(store=store, url=url, name=name.strip(), price=price, list_price=list_price,
                 available=available, producer=brand, image=image, gtin=str(gtin) if gtin else None)
-    p = enrich(p, " | ".join(extra))
+    p = enrich(p, " | ".join(extra), " | ".join(free))
     # riquadri premi/punteggi della pagina (solo quelli, per non prendere i voti di altri vini consigliati)
     award_txt = " | ".join(el.get_text(" ", strip=True)[:300] for el in soup.select(
         "[class*='award'], [class*='Award'], [class*='premi'], [class*='critic'], [class*='score'], "

@@ -132,3 +132,28 @@ def test_piedmont_classification():
     assert detect_type("Vin Santo del Chianti dolce") == "dolce"
     p = reclassify(Product(store="x", url="u", name="Marchesi Antinori Tignanello 2020", price=1.0, region="Marche", wine_type="dolce"))
     assert p.region is None
+
+
+def test_structured_attributes_win_over_description():
+    from bacco.normalize import enrich, is_wine
+    from bacco.models import Product
+    p = enrich(Product(store="t", url="u", name="Beneventano Falanghina IGT 2024 - Villa Raiano", price=1.0),
+               "Regione: Campania | Vitigno: falanghina 100%", "come certi bianchi del Veneto")
+    assert (p.region, p.wine_type) == ("Campania", "bianco")
+    p = enrich(Product(store="q", url="u", name="Horst Sauer Muller Thurgau 2020 Germania", price=1.0),
+               "Tipologia Bianco | Regione: Germania | Vitigni: 100% Muller Thurgau", "")
+    assert p.country == "Germania" and p.region is None and p.grapes == ["Müller-Thurgau"]
+    for n in ("Mistrà Pallini 1Litro", "Bussi Bag in Box Vino Rosso da 10 Litri", "Wine Box 5+1 Bourgogne Aligoté",
+              "Campofiorin 2021 + Campofiorin 2022 - Masi", "Bottega Rosè Zero Alcol"):
+        assert not is_wine(Product(store="x", url="u", name=n, price=1.0)), n
+    assert is_wine(Product(store="x", url="u", name="Barolo DOCG 2019 Magnum", price=1.0))
+
+
+def test_grouping_does_not_chain_same_store():
+    from bacco.matching import group_products
+    from bacco.models import Product
+    ps = [Product(store="a", url="1", name="Pallini Mistra Anice", price=1.0),
+          Product(store="b", url="2", name="Pallini Mistra Anice Secco", price=1.0),
+          Product(store="a", url="3", name="Pallini Mistra Anice Secco Speciale", price=1.0)]
+    for g in group_products(ps):
+        assert len({p.store for p in g}) == len(g)

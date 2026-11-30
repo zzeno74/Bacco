@@ -18,6 +18,10 @@ print("country", collections.Counter(w["country"] for w in W).most_common(20))
 print("region", collections.Counter(w["region"] for w in W).most_common(45))
 print("format", collections.Counter(w["format_ml"] for w in W).most_common(20))
 print("store", collections.Counter(st(w) for w in W).most_common())
+print("venditori per vino", collections.Counter(len(w["sellers"]) for w in W).most_common())
+dup = [w for w in W if len({s["store"] for s in w["sellers"]}) < len(w["sellers"])]
+print("gruppi con due prodotti dello stesso negozio", len(dup), [ (w["name"][:50], [s["store"] for s in w["sellers"]]) for w in dup[:8]])
+print("vitigni per vino", collections.Counter(min(len(w["grapes"]), 8) for w in W).most_common())
 
 def show(title, items, k=25):
     print(f"\n## {title}: {len(items)}")

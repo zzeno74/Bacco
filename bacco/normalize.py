@@ -11,13 +11,13 @@ import unicodedata
 
 from .models import Product
 
-TYPES = [
-    ("bollicine", r"spumante|champagne|franciacorta|prosecco|cava\b|cr[eé]mant|metodo classico|brut|pas dos[eé]|extra dry|sparkling|trentodoc|frizzante|lambrusco|sekt"),
-    ("dolce", r"passito|vin santo|moscato d.asti|sauternes|tokaj|icewine|eiswein|dolce\b|dessert|recioto|late harvest|vendemmia tardiva"),
-    ("fortificato", r"porto\b|port wine|marsala|sherry|jerez|madeira|banyuls"),
-    ("rosato", r"rosato|ros[eé]\b|chiaretto|cerasuolo d.abruzzo|rosado"),
-    ("bianco", r"\b(?:bianco|blanc\b|white|weiss|vermentino|chardonnay|sauvignon blanc|riesling|pinot grigio|pinot gris|gew[uü]rztraminer|fiano|greco di tufo|falanghina|verdicchio|soave|gavi|arneis|trebbiano|grillo|timorasso|kerner|m[uü]ller|friulano|ribolla|pecorino|chablis|sancerre|albari[nñ]o|gr[uü]ner)"),
-    ("rosso", r"\b(?:rosso|rouge|red\b|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|bordeaux|bourgogne rouge|grenache|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmen[eè]re|ruch[eè]|grignolino|freisa|pelaverga)"),
+TYPES = [  # testo senza accenti e minuscolo; l'ordine conta (la prima tipologia trovata vince)
+    ("bollicine", r"\b(?:spumante|champagne|franciacorta|prosecco|cava|cremant|metodo classico|methode cap classique|cap classique|brut|pas dose|dosaggio zero|extra dry|sparkling|trentodoc|trento doc|alta langa|blanc de blancs|blanc de noirs?|frizzante|lambrusco|sekt|petillant|pet nat|col fondo|sur lie)\b"),
+    ("fortificato", r"\b(?:porto|port wine|marsala|sherry|jerez|madeira|banyuls|maury)\b"),
+    ("dolce", r"\b(?:passito|vin santo|vinsanto|moscato d.asti|sauternes|barsac|tokaji?|icewine|ice wine|eiswein|dolce|dessert|recioto|late harvest|vendemmia tardiva|beerenauslese|trockenbeerenauslese|brachetto|picolit|ramandolo)\b"),
+    ("rosato", r"\b(?:rosato|rose|chiaretto|cerasuolo d.abruzzo|rosado|rosa di)\b"),
+    ("bianco", r"\b(?:bianco|blanc|white|weiss|weisser|vermentino|chardonnay|sauvignon|riesling|pinot grigio|pinot gris|pinot bianco|gewurztraminer|traminer|fiano|greco|falanghina|verdicchio|soave|gavi|cortese|arneis|trebbiano|grillo|catarratto|carricante|timorasso|kerner|muller|friulano|ribolla|rebula|pecorino|passerina|chablis|sancerre|meursault|albarino|gruner|lugana|turbiana|vernaccia|erbaluce|nascetta|garganega|viognier|chenin|semillon|aligote|malvasia|nosiola|vitovska|coda di volpe|asprinio|biancolella|godello|verdejo|muscadet|vouvray|pouilly|furmint)\b"),
+    ("rosso", r"\b(?:rosso|rouge|red|tinto|barolo|barbaresco|brunello|amarone|chianti|nebbiolo|sangiovese|primitivo|aglianico|montepulciano|nero d.avola|cabernet|merlot|syrah|shiraz|pinot nero|pinot noir|spatburgunder|barbera|dolcetto|lagrein|teroldego|sagrantino|negroamaro|cannonau|carignano|bolgheri|valpolicella|taurasi|malbec|tempranillo|rioja|ribera del duero|bordeaux|bourgogne rouge|grenache|garnacha|zinfandel|refosco|schiava|frappato|nerello|gaglioppo|ripasso|carmenere|ruche|grignolino|freisa|pelaverga|lacrima|gamay|beaujolais|pauillac|margaux|pomerol|saint.emilion|chateauneuf|cotes du rhone|gigondas|cote rotie|crozes|saint joseph|cornas|vosne|nuits|gevrey|pommard|volnay|chambolle|morellino|vino nobile|valtellina|sforzato|sfursat|gattinara|ghemme|lessona|boca|bramaterra|carema|roero|cesanese|piedirosso|tintilia|bovale|nerello|perricone|corvina|ciliegiolo|mencia|pinotage|blaufrankisch|zweigelt|kadarka)\b"),
 ]
 
 GRAPES = [
@@ -82,6 +82,55 @@ APPELLATIONS = {
     "stellenbosch": ("Stellenbosch", "Sudafrica"), "maipo": ("Valle del Maipo", "Cile"), "colchagua": ("Colchagua", "Cile"),
 }
 
+# altre denominazioni e comuni (aggiunti dopo il controllo a tappeto del catalogo)
+_MORE = {
+    "Marche": "morro d'alba|lacrima di morro|rosso piceno|piceno|offida|falerio|castelli di jesi|matelica|serrapetrona|bianchello",
+    "Abruzzo": "terre di chieti|colline teramane|colline pescaresi|trebbiano d'abruzzo|montepulciano d'abruzzo|cerasuolo d'abruzzo",
+    "Campania": "sannio|beneventano|vesuvio|lacryma christi|taburno|falerno|costa d'amalfi|ischia|cilento|aglianico del taburno|greco di tufo|fiano di avellino",
+    "Puglia": "gioia del colle|salice salentino|salentino|tarantino|murgia|brindisi|primitivo di manduria|nardo",
+    "Sardegna": "carignano del sulcis|sulcis|vermentino di sardegna|isola dei nuraghi|mandrolisai|vernaccia di oristano|nuragus|monica di sardegna",
+    "Sicilia": "terre siciliane|nero d'avola|faro|noto|menfi|cerasuolo di vittoria|eloro|contea di sclafani",
+    "Trentino-Alto Adige": "lagrein|teroldego|bozen|bolzano|terlan|terlano|tramin|termeno|caldaro|kaltern|eisacktal|valle isarco|vinschgau|santa maddalena|st. magdalener|marzemino|nosiola|vigneti delle dolomiti|dolomiti",
+    "Friuli-Venezia Giulia": "venezia giulia|friuli colli orientali|isonzo|carso|grave|ramandolo|picolit|vitovska|schioppettino|pignolo",
+    "Veneto": "bardolino|custoza|recioto|colli euganei|colli berici|breganze|piave|lessini|durello|conegliano|asolo|cartizze|veronese|garganega|trevenezie|delle venezie",
+    "Lombardia": "oltrepo pavese|provincia di pavia|valtenesi|sfursat|grumello|sassella|inferno|valgella|terre lariane|curtefranca|buttafuoco|sangue di giuda",
+    "Toscana": "vino nobile|montecucco|carmignano|san gimignano|suvereto|val di cornia|cortona|colli senesi|rufina|costa toscana|toscano|scansano|chianti classico",
+    "Umbria": "torgiano|colli martani|todi|trasimeno",
+    "Lazio": "cesanese|est! est!!|est est est|cerveteri|castelli romani|atina",
+    "Emilia-Romagna": "albana|colli piacentini|gutturnio|colli bolognesi|pignoletto|sorbara|grasparossa|salamino|reggiano|modena|ortrugo",
+    "Piemonte": "nizza docg|alta langa|gavi di gavi|caluso|canavese|colli tortonesi|bramaterra|fara|sizzano|coste della sesia|alto piemonte|asti spumante|moscato d'asti|loazzolo|ovada|verduno|serralunga|la morra|castiglione falletto|monforte|neive|treiso|novello|diano d'alba|valli ossolane",
+    "Liguria": "riviera ligure|colli di luni|rossese|dolceacqua|pigato|ormeasco",
+    "Valle d'Aosta": "vallee d'aoste|valle d aosta|petite arvine|fumin|torrette|morgex",
+    "Calabria": "ciro rosso|ciro bianco|ciro rosato|ciro classico|ciro doc|greco di bianco|savuto|scavigna|gaglioppo",
+    "Basilicata": "aglianico del vulture|matera",
+    "Molise": "tintilia|biferno",
+    "Borgogna": "beaune|cote de beaune|cote de nuits|hautes cotes|puligny|chassagne|montrachet|meursault|vosne|nuits saint georges|nuits st georges|gevrey|chambertin|chambolle|musigny|volnay|pommard|savigny|santenay|marsannay|corton|morey saint denis|aloxe|vougeot|monthelie|auxey|saint aubin|saint romain|rully|mercurey|givry|montagny|maconnais|macon|pouilly fuisse|vire clesse|saint veran|aligote|bourgogne",
+    "Rodano": "saint joseph|crozes|hermitage|cote rotie|condrieu|cornas|saint peray|gigondas|vacqueyras|chateauneuf|lirac|tavel|rasteau|ventoux|cotes du rhone|costieres de nimes",
+    "Bordeaux": "saint julien|saint estephe|pessac|leognan|graves|medoc|haut medoc|listrac|moulis|puisseguin|lalande de pomerol|fronsac|entre deux mers|barsac|cotes de bourg|blaye|castillon",
+    "Loira": "vouvray|muscadet|chinon|saumur|pouilly fume|menetou|quincy|reuilly|anjou|savennieres|bourgueil|montlouis|touraine",
+    "Champagne": "coteaux champenois|avize|cramant|le mesnil|ay|bouzy|ambonnay|verzenay|mareuil",
+    "Alsazia": "alsace|elsass",
+    "Jura": "jura|arbois|chateau chalon|vin jaune",
+    "Sud-Ovest": "cahors|madiran|jurancon|gaillac|bergerac|irouleguy",
+    "Linguadoca-Rossiglione": "languedoc|roussillon|pic saint loup|minervois|corbieres|faugeres|banyuls|collioure|limoux",
+    "Provenza": "provence|bandol|cassis|palette|bellet",
+    "Beaujolais": "beaujolais|morgon|fleurie|moulin a vent|julienas|chenas|brouilly|chiroubles|regnie|saint amour",
+}
+_MORE_COUNTRY = {"Borgogna": "Francia", "Rodano": "Francia", "Bordeaux": "Francia", "Loira": "Francia", "Champagne": "Francia",
+                 "Alsazia": "Francia", "Jura": "Francia", "Sud-Ovest": "Francia", "Linguadoca-Rossiglione": "Francia",
+                 "Provenza": "Francia", "Beaujolais": "Francia"}
+for _reg, _keys in _MORE.items():
+    for _k in _keys.split("|"):
+        APPELLATIONS.setdefault(_k, (_reg, _MORE_COUNTRY.get(_reg, "Italia")))
+# anche il nome della regione stesso ("Borgogna (Francia)", "Rodano", "Mosella" ...)
+for _r, _c in list(APPELLATIONS.values()):
+    APPELLATIONS.setdefault(_r.lower(), (_r, _c))
+APPELLATIONS.update({"burgundy": ("Borgogna", "Francia"), "rhone": ("Rodano", "Francia"), "loira": ("Loira", "Francia"),
+                     "linguadoca": ("Linguadoca-Rossiglione", "Francia"), "mosella": ("Mosella", "Germania")})
+# "ay" e simili sono troppo corti per essere cercati da soli
+for _k in ("ciro", "cirò", "nizza", "ay", "faro", "fara", "grave", "noto", "todi", "inferno", "palette", "cassis", "graves", "novello", "matera", "atina"):
+    APPELLATIONS.pop(_k, None)
+
 COUNTRIES = {
     "italia": "Italia", "italy": "Italia", "francia": "Francia", "france": "Francia", "spagna": "Spagna",
     "spain": "Spagna", "españa": "Spagna", "portogallo": "Portogallo", "portugal": "Portogallo",
@@ -91,6 +140,8 @@ COUNTRIES = {
     "new zealand": "Nuova Zelanda", "sudafrica": "Sudafrica", "south africa": "Sudafrica",
     "ungheria": "Ungheria", "hungary": "Ungheria", "slovenia": "Slovenia", "grecia": "Grecia", "libano": "Libano",
 }
+
+COUNTRY_ALIASES = {"Stati Uniti d'America": "Stati Uniti", "USA": "Stati Uniti", "Italy": "Italia", "France": "Francia"}
 
 ITALIAN_REGIONS = ["Piemonte", "Valle d'Aosta", "Lombardia", "Trentino-Alto Adige", "Veneto",
                    "Friuli-Venezia Giulia", "Liguria", "Emilia-Romagna", "Toscana", "Umbria", "Marche",
@@ -116,7 +167,10 @@ def strip_accents(s: str) -> str:
 
 
 def detect_type(text: str) -> str | None:
-    t = text.lower()
+    t = strip_accents(text.lower()).replace("’", "'")
+    t = re.sub(r"\bbianco (?=angelo\b)", "", t)  # cantina "Bianco Angelo": non è un bianco
+    t = re.sub(r"\bvinificato in bianco\b", "", t)
+    t = re.sub(r"\bcabernet sauvignon\b", "cabernet", t)
     for name, rx in TYPES:
         if re.search(rx, t):
             return name
@@ -139,10 +193,10 @@ APPELLATION_GRAPES = {
 
 
 def detect_grapes(text: str) -> list[str]:
-    t = strip_accents(text.lower())
+    t = strip_accents(text.lower()).replace("-", " ").replace("’", "'")
     found = []
     for g in GRAPES:
-        if re.search(r"\b" + re.escape(strip_accents(g.lower())) + r"\b", t):
+        if re.search(r"\b" + re.escape(strip_accents(g.lower()).replace("-", " ")) + r"\b", t):
             g2 = GRAPE_ALIASES.get(g, g)
             if g2 not in found:
                 found.append(g2)
@@ -155,17 +209,36 @@ def detect_grapes(text: str) -> list[str]:
     return found
 
 
+_APP_SORTED = None
+
+
+def _norm(text: str) -> str:
+    t = strip_accents(text.lower()).replace("’", "'").replace("`", "'")
+    return re.sub(r"[-_/]", " ", t)
+
+
+def region_country(region: str | None) -> str | None:
+    if not region:
+        return None
+    if region in ITALIAN_REGIONS:
+        return "Italia"
+    return next((c for r, c in APPELLATIONS.values() if r == region), None)
+
+
 def detect_region_country(text: str) -> tuple[str | None, str | None]:
-    t = text.lower()
+    global _APP_SORTED
+    t = _norm(text)
     for r in ITALIAN_REGIONS:
         # confini di parola: "Marchesi di Barolo" non è Marche
-        if re.search(r"\b" + re.escape(r.lower()) + r"\b", t):
+        if re.search(r"\b" + re.escape(_norm(r)) + r"\b", t):
             return r, "Italia"
-    for k in sorted(APPELLATIONS, key=len, reverse=True):
-        if re.search(r"\b" + re.escape(k) + r"\b", t):
-            return APPELLATIONS[k]
+    if _APP_SORTED is None:
+        _APP_SORTED = [(re.compile(r"\b" + re.escape(_norm(k)) + r"\b"), v) for k, v in sorted(APPELLATIONS.items(), key=lambda kv: len(kv[0]), reverse=True)]
+    for rx, v in _APP_SORTED:
+        if rx.search(t):
+            return v
     for k, v in COUNTRIES.items():
-        if re.search(r"\b" + re.escape(k) + r"\b", t):
+        if re.search(r"\b" + re.escape(_norm(k)) + r"\b", t):
             return None, v
     return None, None
 
@@ -183,19 +256,33 @@ def detect_vintage(text: str) -> int | None:
     return int(m[-1]) if m else None
 
 
-def enrich(p: Product, extra_text: str = "") -> Product:
-    """Completa i campi mancanti usando nome + testo aggiuntivo."""
-    text = f"{p.name} {extra_text}"
-    # il nome del prodotto è la fonte più affidabile; il resto della pagina solo se il nome non basta
+def _field(text: str, rx: str) -> str:
+    """Valore di un attributo strutturato ("Regione: Toscana" -> "Toscana")."""
+    m = re.search(r"(?i)(?:^|\|)\s*(?:" + rx + r")\w*\s*:?\s*([^|]{1,120})", text)
+    return m.group(1) if m else ""
+
+
+def enrich(p: Product, extra_text: str = "", free_text: str = "") -> Product:
+    """Completa i campi mancanti: prima il nome, poi gli attributi strutturati, infine le descrizioni."""
+    text = f"{p.name} {extra_text} {free_text}"
     if not p.wine_type:
-        p.wine_type = detect_type(p.name) or detect_type(extra_text)
+        p.wine_type = (detect_type(p.name) or detect_type(_field(extra_text, "tipologia|colore"))
+                       or detect_type(extra_text) or detect_type(free_text))
     if not p.grapes:
-        p.grapes = detect_grapes(p.name) or detect_grapes(extra_text)[:3]
+        p.grapes = (detect_grapes(p.name) or detect_grapes(_field(extra_text, "vitign|uvaggio|grape"))[:4]
+                    or detect_grapes(free_text)[:2])
     if not p.region or not p.country:
         r, c = detect_region_country(p.name)
         if not r:
-            r2, c2 = detect_region_country(extra_text)
-            r, c = r2, c or c2
+            for src in (_field(extra_text, "regione|region"), _field(extra_text, "denominazione"),
+                        _field(extra_text, "nazione|paese|country"), extra_text, free_text):
+                r2, c2 = detect_region_country(src) if src else (None, None)
+                if r2 and c and region_country(r2) not in (None, c):
+                    continue  # il nome dice "Germania", la pagina "Piemonte": vale il nome
+                if r2 or (c2 and not c):
+                    r, c = r2, c or c2
+                if r:
+                    break
         p.region = p.region or r
         p.country = p.country or c
     if not p.format_ml:
@@ -272,14 +359,17 @@ def detect_critics(text: str) -> dict:
 NOT_WINE = re.compile(
     r"(?i)\b(grappa|whisk(e)?y|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|calvados|amaro|liquore|"
     r"limoncello|sambuca|vermouth|bitter|birra|beer|cidre|sidro|tonic|ginger beer|soft drink|acqua|water|"
-    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|pomorosso|passata|sugo|pelati|\d+\s?gr)\b"
+    r"olio|aceto|cioccolat\w*|panettone|bicchier\w*|calic[ei]|decanter|cavatappi|gift ?card|buono regalo|carta regalo|pomodor\w*|pomorosso|passata|sugo|pelati|\d+\s?gr|mistr[aà]|anice|spritz|sangria|bag in box|zero alcol|analcolic\w*|alcohol free|dealcolizzat\w*|wine box|kit|degustazione|da [2-9] bottiglie|[2-9] bottiglie|\d\s?\+\s?\d)\b"
 )
+
+
+_BUNDLE = re.compile(r"\s\+\s")  # "Barolo 2019 + Barbera 2021": confezioni di più vini
 
 
 def is_wine(p) -> bool:
     """Esclude distillati, bibite e accessori che alcuni negozi vendono insieme al vino.
     Porto, Marsala, Sherry e Madeira restano: sono vini fortificati."""
-    return not NOT_WINE.search(p.name or "")
+    return not NOT_WINE.search(p.name or "") and not _BUNDLE.search(p.name or "")
 
 
 def reclassify(p: Product) -> Product:
@@ -287,9 +377,27 @@ def reclassify(p: Product) -> Product:
     t = detect_type(p.name)
     if t:
         p.wine_type = t
+    if p.country in COUNTRY_ALIASES:
+        p.country = COUNTRY_ALIASES[p.country]
+    if p.region and p.region not in ITALIAN_REGIONS and region_country(p.region) is None:
+        r0, _ = detect_region_country(p.region)  # nomi di Vivino, es. "Südtirol - Alto Adige"
+        if r0:
+            p.region = r0
     r, c = detect_region_country(p.name)
     if r:
         p.region, p.country = r, c
+    elif c:
+        p.country = c
+        if region_country(p.region) not in (None, c):
+            p.region = None
     elif p.region == "Marche" and "marches" in p.name.lower():
         p.region = None  # "Marchesi di ..." letto come Marche dalle regole vecchie
+    if p.region and region_country(p.region) and p.country != region_country(p.region):
+        if not c:
+            p.country = region_country(p.region)
+    g = detect_grapes(p.name)
+    if g and (not p.grapes or len(p.grapes) > 4 or not set(g) & set(p.grapes)):
+        p.grapes = g
+    elif len(p.grapes) > 6:
+        p.grapes = []  # elenco di vitigni preso da un menu della pagina (versioni vecchie del lettore)
     return p
