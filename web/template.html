@@ -519,11 +519,15 @@ tr.na td{opacity:.55}
   }
 
   /* Tabella di confronto prezzi (stessa struttura del portale attuale). */
+  function checkedLabel(d) {
+    const days = Math.round((Date.now() - new Date(d + "T12:00:00")) / 864e5);
+    return days <= 0 ? "oggi" : days === 1 ? "ieri" : `${days} giorni fa`;
+  }
   function sellerTable(w) {
     const nb = DATA.settings.bottles_per_order;
     const rows = w.sellers.map((s, i) => `<tr class="${i === 0 ? "best" : ""}${s.available ? "" : " na"}">
       <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.store_name)} ↗</a>${s.available ? "" : ' <span class="est">non disponibile</span>'}${s.offer ? ` <span class="pill">${esc(s.offer)}</span>` : ""}</td>
-      <td class="n">${eur(s.price)}${s.list_price ? `<s>${eur(s.list_price)}</s>` : ""}</td>
+      <td class="n">${eur(s.price)}${s.list_price ? `<s>${eur(s.list_price)}</s>` : ""}${s.checked ? `<small class="chk" title="ultimo controllo del prezzo sul sito del negozio">controllato ${esc(checkedLabel(s.checked))}</small>` : ""}</td>
       <td class="n">${s.order.shipping ? eur(s.order.shipping) : "gratis"}${s.order.shipping_verified ? "" : ' <span class="est" title="' + esc(s.shipping_note || "stima") + '">stima</span>'}</td>
       <td class="n"><b>${eur(s.order.total)}</b><small>${eur(s.order.per_bottle)}/bt</small></td>
       <td class="n">${eur(s.single.total)}</td></tr>`).join("");

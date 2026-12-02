@@ -40,6 +40,8 @@ def group_products(products: list[Product], threshold: int = 90) -> list[list[Pr
                 kb, pb = items[b]
                 if pa.store == pb.store:
                     continue
+                if pa.wine_type and pb.wine_type and pa.wine_type != pb.wine_type:
+                    continue  # "Centine Rosso" e "Centine Rosé" non sono la stessa bottiglia
                 sc = fuzz.token_sort_ratio(ka, kb)
                 if sc >= threshold or (fuzz.token_set_ratio(ka, kb) >= 97 and min(len(ka), len(kb)) > 12):
                     pairs.append((sc, idx[id(pa)], idx[id(pb)]))

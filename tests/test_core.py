@@ -83,7 +83,9 @@ def test_critics():
 
 def test_vivino_foreign_filtered():
     from bacco.vivino import is_italian_offer
-    assert is_italian_offer("https://www.vivino.com/w/1?year=2019")
+    # marketplace Vivino (spesso venditori USA): prezzo non comprabile dall'Italia
+    assert not is_italian_offer("http://www.vivino.com/wines/177155905")
+    assert is_italian_offer("https://iselvatici.it/prodotto/chianti-vinsanto-2004/")
     assert not is_italian_offer("https://www.drinkdivino.com/x.html")
     m = {"vintage": {"year": 2019, "statistics": {}, "wine": {"id": 1, "name": "X", "type_id": 1}},
          "price": {"amount": 10, "url": "https://www.nolimitfinewines.com/p"}}

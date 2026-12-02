@@ -117,10 +117,12 @@ def fix_url(u: str | None) -> str | None:
 
 def is_italian_offer(url: str | None) -> bool:
     """Le offerte "explore" possono rimandare a enoteche estere che non spediscono in Italia:
-    teniamo solo quelle vendute su Vivino stesso o da negozi con dominio italiano."""
+    teniamo solo quelle di negozi con dominio italiano. Le offerte "vivino.com/wines/..." sono del
+    marketplace Vivino, spesso di venditori americani: dall'Italia non si comprano e il prezzo non
+    compare sulla pagina, quindi non si usano."""
     from urllib.parse import urlparse
     host = urlparse(url or "").netloc.lower()
-    return host.endswith("vivino.com") or host.endswith(".it")
+    return host.endswith(".it")
 
 
 def _clean_query(p: Product) -> str:

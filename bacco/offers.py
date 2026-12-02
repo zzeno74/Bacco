@@ -82,6 +82,7 @@ def build(products: list[Product], stores_cfg: dict, settings: dict, db: DB | No
                 "order": order_total(rule, p.price, bottles),
                 "single": order_total(rule, p.price, 1),
                 "shipping_note": rule.get("note"),
+                "checked": getattr(p, "checked", None),
             }
             w["sellers"].append(s)
         w["sellers"].sort(key=lambda s: (not s["available"], s["order"]["per_bottle"]))

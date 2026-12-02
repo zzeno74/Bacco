@@ -43,18 +43,28 @@ class DB:
 
     def products(self, max_age_days: int = 21) -> list[Product]:
         since = (dt.date.today() - dt.timedelta(days=max_age_days)).isoformat()
-        rows = self.c.execute("SELECT data FROM products WHERE last_seen >= ?", (since,)).fetchall()
+        rows = self.c.execute("SELECT data, last_seen FROM products WHERE last_seen >= ?", (since,)).fetchall()
         out = []
-        for (raw,) in rows:
+        for raw, seen in rows:
             d = json.loads(raw)
             d.pop("discount_pct", None)
-            out.append(Product(**d))
+            p = Product(**d)
+            p.checked = seen  # giorno dell'ultimo controllo del prezzo sul sito
+            out.append(p)
         return out
 
     def watch_urls(self, store: str, min_rating: float) -> list[str]:
-        """Prodotti già noti con punteggio Vivino alto: vengono ricontrollati ogni notte."""
-        rows = self.c.execute("SELECT url, data FROM products WHERE store=?", (store,)).fetchall()
-        return [u for u, raw in rows if (json.loads(raw).get("vivino_rating") or 0) >= min_rating]
+        """URL da ricontrollare ogni notte: tutto il catalogo noto, in ordine di importanza
+        (punteggio alto, poi offerte, poi i prezzi controllati da più tempo). Ci si ferma
+        quando finisce il tempo, quindi i più importanti sono sempre aggiornati."""
+        rows = self.c.execute("SELECT url, data, last_seen FROM products WHERE store=?", (store,)).fetchall()
+
+        def prio(r):
+            d = json.loads(r[1])
+            rated = (d.get("vivino_rating") or 0) >= min_rating or bool(d.get("critics"))
+            offer = bool(d.get("list_price") and d.get("price") and d["list_price"] > d["price"])
+            return (not rated, not offer, r[2])
+        return [r[0] for r in sorted(rows, key=prio)]
 
     def price_history(self, store: str, url: str, days: int = 60) -> list[tuple[str, float]]:
         since = (dt.date.today() - dt.timedelta(days=days)).isoformat()

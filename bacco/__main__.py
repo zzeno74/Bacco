@@ -62,7 +62,7 @@ def crawl_store(key: str, cfg: dict, mode: str, db=None) -> tuple[list[Product],
             return items, f"catalogo settimanale ({len(items)})"
         urls = cfg.get("_watch") or []
         items = sitemap.crawl_urls(client, key, urls)
-        return items, f"ricontrollo notturno di {len(urls)} vini da 4,3+ ({len(items)} letti)"
+        return items, f"ricontrollo notturno dei prezzi ({len(items)} su {len(urls)} letti)"
     return [], "disattivato"
 
 
@@ -244,7 +244,7 @@ def publish(db: DB, stores: dict, status: dict, args):
     n = db.drop_foreign_vivino()
     if n:
         log.info("vivino: tolte %d offerte di negozi esteri", n)
-    products = db.products()
+    products = db.products(max_age_days=4)  # prezzi non ricontrollati da 4 giorni: link probabilmente morto
     apply_cached_ratings(products, db)
     payload = build(products, stores, SETTINGS, db)
     counts = {}
